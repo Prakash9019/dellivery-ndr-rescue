@@ -1,0 +1,45 @@
+{
+  "name": "dellivery-ndr-rescue",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "build:whatsapp": "npm ci --prefix whatsapp && node whatsapp/build.mjs",
+    "dev": "vite build && node scripts/dev.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc -p web",
+    "eval": "node eval/run.ts \"1797841775583-dellivery_pack_v1.1/sample_conversations.jsonl\"",
+    "eval:live": "node eval/live.ts",
+    "tms": "node scripts/mock-tms.mjs",
+    "tms:register": "node scripts/register-tms.mjs",
+    "lint": "oxlint src web tests scripts eval",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "oxlint": "^1.99.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.5.0",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/figtree": "^5.3.1",
+    "@fontsource/poppins": "^5.3.1",
+    "@fontsource/sora": "^5.3.1",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "hono": "^5.0.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}
