@@ -1,3 +1,4 @@
+import { ParcelMark } from './ParcelMark';
 /** The top of every page: the logo, the search with its suggestions, and the menu. */
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
@@ -111,7 +112,7 @@ export function Header({ route }: { route: Route }) {
         <a href="/console">Merchant dashboard</a>
       </div>
       <div className="brandbar">
-        <a className="logo" href="#/"><Icon name="spark" /> Shopi</a>
+        <a className="logo" href="#/"><ParcelMark /> ParcelBridge</a>
         <Search route={route} />
         <div className="shortcuts">
           <a href="#/account" aria-label="Your details and orders"><Icon name="user" /></a>

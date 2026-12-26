@@ -17,7 +17,7 @@ const LANGUAGE_RULES: Record<WriterLanguage, string> = {
   hi: 'Write the text in simple Hindi, in Devanagari letters.',
 };
 
-const SYSTEM = `You write names and texts for the products of Shopi, a small online shop in India.
+const SYSTEM = `You write names and texts for the products of ParcelBridge, a small online shop in India.
 You get the facts of one product and what customers wrote about it. Return only JSON: {"name": "...", "about": "..."}.
 Rules:
 - name: 2 to 6 words, always in English. It says what the product is.

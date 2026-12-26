@@ -44,7 +44,7 @@ export function OrderList({ rows, onClose, onDone }: { rows: StockRow[]; onClose
         onDone();
       }} done="Saved. You find it under “On the way”.">Mark as ordered</Do>
     </>}>
-      <p className="muted">Download, print or copy this list, and send it to your supplier. Shopi does not send it for you.</p>
+      <p className="muted">Download, print or copy this list, and send it to your supplier. ParcelBridge does not send it for you.</p>
       <ul className="rows st-order">
         {lines.map(({ id, name, stock, cost, amount }) => (
           <li key={id}><Thumb id={id} /><span><b>{name}</b><small>{stock} in stock, {rupees(cost)} each</small></span>

@@ -27,11 +27,11 @@ function Hero({ onAsk, onChat }: { onAsk: () => void; onChat: (id: string) => vo
   return (
     <section className="hero" aria-label="Welcome">
       <div className="hero-main">
-        <img src="/photos/hero-fashion.webp" alt="" width="1600" height="696" fetchPriority="high" />
+        <img src="/parcelbridge-route.svg" alt="" width="640" height="440" fetchPriority="high" />
         <p className="hero-kicker"><span/> THE EVERYDAY EDIT</p>
-        <h1>Order today. Pay when it arrives.</h1>
-        <p>Clothes, shoes and bags for every day. If you miss the delivery, our AI agent fixes it with you.</p>
-        <div><a className="pill" href="#/c/all?sort=best">See best sellers</a><button className="pill ghost" onClick={onAsk}><Icon name="spark" /> Ask Shopi</button></div>
+        <h1>Delivery plans, made flexible.</h1>
+        <p>Explore the demo shop or try a failed delivery. Our assistant helps customers agree a new plan with the courier.</p>
+        <div><a className="pill" href="#/c/all?sort=best">See best sellers</a><button className="pill ghost" onClick={onAsk}><Icon name="spark" /> Ask ParcelBridge</button></div>
       </div>
       <DemoTile onChat={onChat} />
       <a className="hero-side" href="#/c/footwear">
@@ -64,8 +64,8 @@ function Helper({ onAsk }: { onAsk: (question: string) => void }) {
   return (
     <section className="helper reveal" ref={reveal}>
       <div>
-        <h2>Tell Shopi what you need</h2>
-        <p>Shopi is our AI helper. It finds products, changes your cart, looks for a coupon and tells you where your order is.</p>
+        <h2>Tell ParcelBridge what you need</h2>
+        <p>ParcelBridge is our AI helper. It finds products, changes your cart, looks for a coupon and tells you where your order is.</p>
         <div className="wishes">{WISHES.map((wish) => <button key={wish} onClick={() => onAsk(wish)}>{wish}<Icon name="right" /></button>)}</div>
       </div>
       <div className="helper-chat" aria-hidden="true">

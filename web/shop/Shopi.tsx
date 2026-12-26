@@ -1,4 +1,4 @@
-/** The conversation with Shopi: its words, product cards, a comparison table, and what it did in the cart. */
+/** The conversation with ParcelBridge: its words, product cards, a comparison table, and what it did in the cart. */
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { MAX_QTY, percentOff, productById, sizesOf, type CartLine, type Product } from '../../src/catalogue';
@@ -61,7 +61,7 @@ function Thinking({ step: { text, ids = [] } }: { step: Step }) {
   return (
     <div className="sa-thinking" role="status">
       <Icon name="spark" />
-      <span className="sa-shine">{text || 'Shopi'}…</span>
+      <span className="sa-shine">{text || 'ParcelBridge'}…</span>
       <span className="sa-looks" key={text}>{ids.slice(0, 5).map((id) => productById(id)).map((product, index) => product && <i key={product.id} style={{ '--wait': `${index * 90}ms` } as CSSProperties}><Photo product={product} sizes="30px" eager /></i>)}</span>
     </div>
   );
@@ -147,7 +147,7 @@ function Microphone({ tongue, onWords, onSaid, onProblem }: { tongue: Language; 
   return <button type="button" className={`sa-mic ${stop ? 'is-on' : ''}`} onClick={stop ?? start} aria-pressed={!!stop} aria-label={stop ? 'Stop listening' : 'Speak your question'}><Sign name="mic" /></button>;
 }
 
-export function Shopi({ open, hidden, onClose, onProduct }: { open: boolean; hidden: boolean; onClose: () => void; onProduct: (id: string) => void }) {
+export function ParcelBridge({ open, hidden, onClose, onProduct }: { open: boolean; hidden: boolean; onClose: () => void; onProduct: (id: string) => void }) {
   const { cart, who } = useShop();
   const [talk, setTalk] = useState(loadTalk);
   const [step, setStep] = useState<Step | null>(null);
@@ -244,7 +244,7 @@ export function Shopi({ open, hidden, onClose, onProduct }: { open: boolean; hid
 
   return (
     <div className="sa-side" hidden={hidden}>
-      <Head icon="spark" name="Shopi" tag="AI" text={`Knows all ${onSale().length} products here`} onClose={onClose}>
+      <Head icon="spark" name="ParcelBridge" tag="AI" text={`Knows all ${onSale().length} products here`} onClose={onClose}>
         {talk.length > 0 && <button onClick={() => { known.current = 0; setTalk([]); setProblem(''); input.current?.focus(); }} disabled={!!step} aria-label="Start again" title="Start again"><Sign name="again" /></button>}
       </Head>
       {answer?.wish && <p className="sa-wish"><Icon name="spark" /><span>{say.panel.wish}: <b>{answer.wish}</b></span><button onClick={() => change(talk.length - 1, { answer: { ...answer, wish: '' } })} aria-label="Forget this"><Icon name="close" /></button></p>}

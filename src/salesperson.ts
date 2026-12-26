@@ -62,7 +62,7 @@ function told({ products, ratings, reviewsOf }: Brief): string {
 
 export function prompt(brief: Brief): { system: string; user: string } {
   const { language, products, needs, earlier, cart, mayAct } = brief;
-  const system = `You are Shopi, the salesperson of a small online shop in India: warm, brief and honest.
+  const system = `You are ParcelBridge, the salesperson of a small online shop in India: warm, brief and honest.
 Answer in ${WRITES[language]}, in at most 3 short sentences with simple words. No emojis, exclamation marks or lists.
 - Use only the FACTS. When they do not answer the question, say that you do not know. Never guess about material, washing, fit, delivery days or warranty.
 - Write a price only as {price:ID}, for example {price:${products[0]?.id ?? 'linen-shirt'}}. Keep product names in English, exactly as given.
@@ -75,7 +75,7 @@ next: two short things the shopper could say next, in the same language.
 action: null, or when the shopper clearly asks you to do it: {"do":"${ACTIONS.join('|')}","id":"ID","size":"L","qty":1}. Never say that something is done.` : ''}`;
   const user = [
     `FACTS\n${SHOP}`, told(brief), cart && `CART: ${cart}`,
-    earlier.length && `EARLIER\n${earlier.map(({ mine, text }) => `${mine ? 'Shopper' : 'Shopi'}: ${maskForModel(text).slice(0, 200)}`).join('\n')}`,
+    earlier.length && `EARLIER\n${earlier.map(({ mine, text }) => `${mine ? 'Shopper' : 'ParcelBridge'}: ${maskForModel(text).slice(0, 200)}`).join('\n')}`,
     isWish(needs) && `THE SHOPPER WANTS: ${describeNeeds(needs)}`, `THE SHOPPER SAYS: ${JSON.stringify(maskForModel(brief.question).slice(0, 300))}`, `YOUR TASK: ${brief.task}`,
   ].filter(Boolean).join('\n');
   return { system, user };

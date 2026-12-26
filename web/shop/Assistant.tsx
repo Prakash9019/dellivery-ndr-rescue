@@ -1,4 +1,4 @@
-/** The button "Ask Shopi" and its panel. It holds the conversation with Shopi, and the real rescue chat after a delivery fails. */
+/** The button "Ask ParcelBridge" and its panel. It holds the conversation with ParcelBridge, and the real rescue chat after a delivery fails. */
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import './assistant.css';
@@ -6,7 +6,7 @@ import { callMe } from './Call';
 import { keepOpen, wasOpen } from './conversation';
 import { Icon } from './media';
 import { Head, onPhone, Sign } from './panel';
-import { Shopi } from './Shopi';
+import { ParcelBridge } from './Shopi';
 
 const POLL_MS = 4000;
 
@@ -90,10 +90,10 @@ export function Assistant({ open, chat, onToggle, onProduct, onShopping }: {
 
   return (
     <>
-      <button className={`sa-open ${open ? 'is-away' : ''}`} ref={button} onClick={onToggle} inert={open} aria-label="Ask Shopi"><Icon name="spark" /><span>Ask Shopi</span></button>
+      <button className={`sa-open ${open ? 'is-away' : ''}`} ref={button} onClick={onToggle} inert={open} aria-label="Ask ParcelBridge"><Icon name="spark" /><span>Ask ParcelBridge</span></button>
       <div className={`sa-shade ${open ? 'is-open' : ''}`} onClick={close} />
-      <section className={`sa-panel ${open ? 'is-open' : ''}`} aria-label="Shopi assistant" inert={!open} onKeyDown={(event) => event.key === 'Escape' && close()}>
-        <Shopi open={open} hidden={!!chat} onClose={close} onProduct={onProduct} />
+      <section className={`sa-panel ${open ? 'is-open' : ''}`} aria-label="ParcelBridge assistant" inert={!open} onKeyDown={(event) => event.key === 'Escape' && close()}>
+        <ParcelBridge open={open} hidden={!!chat} onClose={close} onProduct={onProduct} />
         {chat && <div className="sa-side">
           <Head icon="truck" name="Dellivery" tag="AI agent" text="About your failed delivery" onClose={close}><button onClick={() => callMe(chat)}>Talk</button><button onClick={onShopping}>Shop</button></Head>
           <DeliveryChat key={chat} id={chat} open={open} />

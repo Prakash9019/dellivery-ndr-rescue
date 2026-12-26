@@ -24,7 +24,7 @@ interface Provider {
 const PROVIDERS: Record<string, Provider> = {
   gmail: {
     name: 'Gmail', about: 'Home or work', host: 'smtp.gmail.com', port: 465, password: 'App password', hint: '16 letters. Spaces do not matter.',
-    steps: ['Switch on 2-Step Verification in your Google account. App passwords need it.', 'Open App passwords, type the name Shopi, and press Create.', 'Copy the 16 letters and paste them below. Google shows them only once.'],
+    steps: ['Switch on 2-Step Verification in your Google account. App passwords need it.', 'Open App passwords, type the name ParcelBridge, and press Create.', 'Copy the 16 letters and paste them below. Google shows them only once.'],
     link: { at: 1, label: 'Open App passwords', url: 'https://myaccount.google.com/apppasswords' },
     note: 'Is the page missing? Then your company or school does not allow app passwords.',
   },
@@ -37,7 +37,7 @@ const PROVIDERS: Record<string, Provider> = {
   zoho: {
     name: 'Zoho', about: 'Home or work', host: 'smtp.zoho.in', port: 465, password: 'App password', hint: 'Without two-step login, use your normal password.',
     hosts: [['smtp.zoho.in', 'India, free or personal'], ['smtppro.zoho.in', 'India, with your own domain'], ['smtp.zoho.com', 'Other countries, free or personal'], ['smtppro.zoho.com', 'Other countries, with your own domain']],
-    steps: ['Log in to your Zoho account and open Security.', 'Choose App passwords, press Generate, and type the name Shopi.', 'Copy the password and paste it below. Zoho shows it only once.'],
+    steps: ['Log in to your Zoho account and open Security.', 'Choose App passwords, press Generate, and type the name ParcelBridge.', 'Copy the password and paste it below. Zoho shows it only once.'],
     link: { at: 1, label: 'Open App passwords', url: 'https://accounts.zoho.in/home#security/app_password' },
     note: 'Your account may be in another country. Zoho Mail shows your server in its settings, under Mail accounts.',
   },
@@ -47,7 +47,7 @@ const PROVIDERS: Record<string, Provider> = {
   },
 };
 
-export function EmailConnect({ sender = 'Shopi', onDone }: { sender?: string; onDone: () => Promise<void> }) {
+export function EmailConnect({ sender = 'ParcelBridge', onDone }: { sender?: string; onDone: () => Promise<void> }) {
   const [chosen, setChosen] = useState('gmail');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ field?: string; error: string } | null>(null);

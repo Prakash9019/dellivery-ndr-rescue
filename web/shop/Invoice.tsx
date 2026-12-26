@@ -1,3 +1,4 @@
+import { ParcelMark } from './ParcelMark';
 import { useEffect, useState } from 'react';
 import { lineKey, nameOf } from './cart';
 import { Empty } from './cards';
@@ -20,7 +21,7 @@ export function Invoice({ id }: { id: string }) {
       <div className="invoice-buttons"><a className="plain" href={`#/order/${id}`}>Back to the order</a><button className="solid" onClick={() => print()}><Icon name="print" /> Print or save as PDF</button></div>
       <article className="invoice">
         <header>
-          <p className="logo"><Icon name="spark" /> Shopi</p>
+          <p className="logo"><ParcelMark /> ParcelBridge</p>
           <div><h1>Demo invoice</h1><p>Not a tax document. Nothing was sold.</p></div>
         </header>
         <dl>

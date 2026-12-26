@@ -26,7 +26,7 @@ export function print(kind: 'slips' | 'pick', orders: Order[]) {
   } else {
     for (const order of orders) {
       const slip = add(sheet, 'section');
-      add(slip, 'h1', `Shopi, order ${order.id}`);
+      add(slip, 'h1', `ParcelBridge, order ${order.id}`);
       add(slip, 'p', `Ordered ${when(order.at)}.${order.sample ? ' This is a made-up sample order. Do not send it.' : ''}`);
       const address = add(slip, 'address');
       add(address, 'small', 'Deliver to');

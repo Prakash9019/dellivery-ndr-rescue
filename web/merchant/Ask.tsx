@@ -183,10 +183,10 @@ export function AskPanel() {
   const submit = (event?: FormEvent) => { event?.preventDefault(); hush(); ask(text); };
 
   return (
-    <aside className="helper" aria-label="Shopi AI" onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}>
+    <aside className="helper" aria-label="ParcelBridge AI" onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}>
       <header>
         <span className={doing ? 'helper-orb busy' : 'helper-orb'} aria-hidden="true"><Icon name="spark" /></span>
-        <div><h2>Shopi AI</h2><small>Reads your real figures. Changes nothing without your yes.</small></div>
+        <div><h2>ParcelBridge AI</h2><small>Reads your real figures. Changes nothing without your yes.</small></div>
         {entries.length > 0 && <button className="round" onClick={() => keep([])} aria-label="Start a new chat" title="Start a new chat"><Icon name="plus" /></button>}
         <button className="round" onClick={() => setOpen(false)} aria-label="Close"><Icon name="close" /></button>
       </header>

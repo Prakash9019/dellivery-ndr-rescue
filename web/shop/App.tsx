@@ -96,7 +96,7 @@ export function App() {
     content = (
       <Listing key={listKey} title={title} query={query} products={find(argument, onSale())}>
         <h1>We found nothing for “{argument}”</h1><p>Try one word, such as “shirt”, or ask our AI helper in your own words.</p>
-        <div className="buttons"><button className="solid" onClick={() => ask(argument)}><Icon name="spark" /> Ask Shopi</button><a className="outline" href="#/c/all">See all products</a></div>
+        <div className="buttons"><button className="solid" onClick={() => ask(argument)}><Icon name="spark" /> Ask ParcelBridge</button><a className="outline" href="#/c/all">See all products</a></div>
       </Listing>
     );
   } else if (page === 'saved') {
@@ -117,7 +117,7 @@ export function App() {
     title = 'Page not found';
     content = <Empty title="We cannot find this page"><p>It may have moved, or the product is no longer sold.</p><a className="solid" href="#/">Go to the home page</a></Empty>;
   }
-  useEffect(() => { document.title = home ? 'Shopi | Order today, pay when it arrives' : `${title} | Shopi`; }, [home, title]);
+  useEffect(() => { document.title = home ? 'ParcelBridge | Order today, pay when it arrives' : `${title} | ParcelBridge`; }, [home, title]);
 
   return (
     <div className="shop">

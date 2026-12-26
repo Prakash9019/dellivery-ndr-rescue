@@ -12,14 +12,14 @@ const languages = LANGUAGES.map(([, name]) => name).join(', ');
 function About({ onAsk }: { onAsk: () => void }) {
   return (
     <>
-      <p className="lead">Shopi is a demo shop. It shows how a small online shop in India can sell, and what an AI agent can do when a cash on delivery parcel does not arrive.</p>
+      <p className="lead">ParcelBridge is a demo shop. It shows how a small online shop in India can sell, and what an AI agent can do when a cash on delivery parcel does not arrive.</p>
       <h2>Is this a real shop?</h2>
       <p>No. You can order everything, but nothing is sold, nothing is sent and no money moves. The products, prices and stock work like in a real shop, so that you can try all of it.</p>
       <h2>What is special here?</h2>
       <p>In India many parcels are paid in cash at the door, and many fail because nobody is at home, the address is not complete or there is no cash. Here an AI agent writes to the shopper in {languages}, agrees a fix and tells the courier. You can let a delivery fail on every order page.</p>
       <h2>Who made it?</h2>
       <p>It was made for India AI Open 2026. <a href={REPO}>The source code</a> is open, and the <a href="/console">merchant dashboard</a> shows the same shop from the other side.</p>
-      <div className="buttons"><a className="solid" href="#/c/all">See the products</a><button className="outline" onClick={onAsk}><Icon name="spark" /> Ask Shopi</button></div>
+      <div className="buttons"><a className="solid" href="#/c/all">See the products</a><button className="outline" onClick={onAsk}><Icon name="spark" /> Ask ParcelBridge</button></div>
     </>
   );
 }
@@ -68,9 +68,9 @@ function Privacy() {
 function Contact({ whatsapp, onAsk }: { whatsapp: string | null; onAsk: () => void }) {
   return (
     <>
-      <p className="lead">The quickest way is the chat. Shopi knows the products, your cart and your orders.</p>
+      <p className="lead">The quickest way is the chat. ParcelBridge knows the products, your cart and your orders.</p>
       <ul className="ways-to-ask">
-        <li><Icon name="spark" /><p><b>Ask Shopi</b>Our AI helper answers at any time, also about your order.</p><button className="solid" onClick={onAsk}>Open the chat</button></li>
+        <li><Icon name="spark" /><p><b>Ask ParcelBridge</b>Our AI helper answers at any time, also about your order.</p><button className="solid" onClick={onAsk}>Open the chat</button></li>
         {whatsapp && <li><Icon name="chat" /><p><b>WhatsApp</b>Write to the shop. You get an answer in the same chat.</p><a className="outline" href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener">Open WhatsApp</a></li>}
         <li><Icon name="box" /><p><b>About an order</b>Cancel it, send something back or see where it is.</p><a className="outline" href="#/orders">Your orders</a></li>
       </ul>

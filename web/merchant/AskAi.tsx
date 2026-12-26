@@ -15,12 +15,12 @@ const ADDRESS = `${location.origin}/mcp`;
 const APPS: Record<string, App> = {
   chatgpt: {
     name: 'ChatGPT', by: 'OpenAI', finds: /chatgpt|openai/i, site: 'https://chatgpt.com/', asks: (text) => `https://chatgpt.com/?q=${encodeURIComponent(text)}`,
-    steps: ['Open ChatGPT in a web browser and go to Plugins.', 'Choose the plus button, then Add custom MCP server.', 'Type the name Shopi, paste the address, and choose OAuth.'],
+    steps: ['Open ChatGPT in a web browser and go to Plugins.', 'Choose the plus button, then Add custom MCP server.', 'Type the name ParcelBridge, paste the address, and choose OAuth.'],
     note: 'This depends on your plan. OpenAI lists it for Business, Enterprise and Edu.',
   },
   claude: {
     name: 'Claude', by: 'Anthropic', finds: /claude/i, site: 'https://claude.ai/customize/connectors', asks: (text) => `https://claude.ai/new?q=${encodeURIComponent(text)}`,
-    steps: ['Open Customize, then Connectors in Claude.', 'Choose Add, then Add custom connector.', 'Type the name Shopi, paste the address, and choose Connect.'],
+    steps: ['Open Customize, then Connectors in Claude.', 'Choose Add, then Add custom connector.', 'Type the name ParcelBridge, paste the address, and choose Connect.'],
     note: 'The Free plan allows one custom connector.',
   },
   gemini: {
@@ -35,7 +35,7 @@ const APPS: Record<string, App> = {
   },
 };
 const AREAS: Record<Area, string> = { orders: 'Orders', deliveries: 'Deliveries', products: 'Products', customers: 'Customers', campaigns: 'Campaigns', money: 'Profit', team: 'Team' };
-const say = (skill: Skill) => `In my Shopi shop: ${skill.ask} Follow the shop's skill "${skill.id}".`;
+const say = (skill: Skill) => `In my ParcelBridge shop: ${skill.ask} Follow the shop's skill "${skill.id}".`;
 
 function Job({ skill, app, onClose }: { skill: Skill; app: App; onClose: () => void }) {
   const mayLook = useMe().can('GET', '/activity');

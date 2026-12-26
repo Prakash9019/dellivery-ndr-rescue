@@ -160,7 +160,7 @@ export function OrderPage({ id, whatsapp, onChat, onAsk }: { id: string; whatsap
           {mine && !order.returning && mayReturn(order, Date.now()) && <button onClick={() => setOpen('return')}><Icon name="back" /> Send something back<small>Until {day(order.history.at(-1)!.at + RETURN_DAYS * 86_400_000)}</small></button>}
           <button onClick={() => orderAgain(order)}><Icon name="bag" /> Order this again</button>
           <a href={`#/invoice/${order.id}`}><Icon name="print" /> See the invoice</a>
-          <button onClick={() => onAsk('Where is my order?')}><Icon name="spark" /> Get help from Shopi</button>
+          <button onClick={() => onAsk('Where is my order?')}><Icon name="spark" /> Get help from ParcelBridge</button>
         </section>
         {mine && waiting && (
           <section className="panel">

@@ -1,4 +1,4 @@
-/** Parts that the conversation with Shopi and the rescue chat share. */
+/** Parts that the conversation with ParcelBridge and the rescue chat share. */
 
 import type { ReactNode } from 'react';
 import { Icon } from './media';

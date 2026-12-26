@@ -10,9 +10,9 @@ type Body = SizeGuide['measure'];
 type Unit = SizeGuide['unit'];
 
 const en = {
-  hello: 'Hi, I am Shopi. Tell me what you need, who it is for and your budget.',
+  hello: 'Hi, I am ParcelBridge. Tell me what you need, who it is for and your budget.',
   thanks: 'You are welcome. Can I help with anything else?',
-  who: (products: number) => `I am Shopi, the AI assistant of this shop, not a person. I know our ${products} products, their prices, stock and reviews.`,
+  who: (products: number) => `I am ParcelBridge, the AI assistant of this shop, not a person. I know our ${products} products, their prices, stock and reviews.`,
   unknown: 'I did not understand that. Ask me for a product, for help to choose, or where your order is.',
 
   found: (shown: number, all: number) => (all > shown ? `${all} products fit. Here are the best ${shown}.` : shown === 1 ? 'This one fits.' : `These ${shown} fit. The best match is first.`),
@@ -117,9 +117,9 @@ const en = {
 export type Phrases = typeof en;
 
 const hinglish: Phrases = {
-  hello: 'Hi, main Shopi hoon. Bataiye kya chahiye, kiske liye aur kitne budget mein.',
+  hello: 'Hi, main ParcelBridge hoon. Bataiye kya chahiye, kiske liye aur kitne budget mein.',
   thanks: 'Khushi hui. Aur kuch chahiye?',
-  who: (products) => `Main Shopi hoon, is shop ka AI assistant, insaan nahi. Mujhe hamare ${products} products, unke daam, stock aur reviews pata hain.`,
+  who: (products) => `Main ParcelBridge hoon, is shop ka AI assistant, insaan nahi. Mujhe hamare ${products} products, unke daam, stock aur reviews pata hain.`,
   unknown: 'Yeh samajh nahi aaya. Koi cheez dhoondhne, chunne mein madad, ya apne order ke baare mein poochiye.',
 
   found: (shown, all) => (all > shown ? `${all} products fit hote hain. Yeh sabse acche ${shown} hain.` : shown === 1 ? 'Yeh fit hota hai.' : `Yeh ${shown} fit hote hain. Sabse accha pehle hai.`),
@@ -222,9 +222,9 @@ const hinglish: Phrases = {
 };
 
 const hi: Phrases = {
-  hello: 'नमस्ते, मैं Shopi हूँ। बताइए क्या चाहिए, किसके लिए और कितने बजट में।',
+  hello: 'नमस्ते, मैं ParcelBridge हूँ। बताइए क्या चाहिए, किसके लिए और कितने बजट में।',
   thanks: 'खुशी हुई। और कुछ चाहिए?',
-  who: (products) => `मैं Shopi हूँ, इस दुकान का AI सहायक, इंसान नहीं। मुझे हमारे ${products} प्रोडक्ट, उनके दाम, स्टॉक और रिव्यू पता हैं।`,
+  who: (products) => `मैं ParcelBridge हूँ, इस दुकान का AI सहायक, इंसान नहीं। मुझे हमारे ${products} प्रोडक्ट, उनके दाम, स्टॉक और रिव्यू पता हैं।`,
   unknown: 'यह समझ नहीं आया। कोई चीज़ ढूँढने, चुनने में मदद या अपने ऑर्डर के बारे में पूछिए।',
 
   found: (shown, all) => (all > shown ? `${all} प्रोडक्ट मेल खाते हैं। ये सबसे अच्छे ${shown} हैं।` : shown === 1 ? 'यह मेल खाता है।' : `ये ${shown} मेल खाते हैं। सबसे अच्छा पहले है।`),
@@ -327,9 +327,9 @@ const hi: Phrases = {
 };
 
 const ta: Phrases = {
-  hello: 'வணக்கம், நான் Shopi. என்ன வேண்டும், யாருக்கு, எவ்வளவு பட்ஜெட் என்று சொல்லுங்கள்.',
+  hello: 'வணக்கம், நான் ParcelBridge. என்ன வேண்டும், யாருக்கு, எவ்வளவு பட்ஜெட் என்று சொல்லுங்கள்.',
   thanks: 'மகிழ்ச்சி. வேறு ஏதாவது வேண்டுமா?',
-  who: (products) => `நான் Shopi, இந்தக் கடையின் AI உதவியாளர், மனிதர் அல்ல. எங்கள் ${products} பொருட்கள், விலை, இருப்பு, ரிவியூ எனக்குத் தெரியும்.`,
+  who: (products) => `நான் ParcelBridge, இந்தக் கடையின் AI உதவியாளர், மனிதர் அல்ல. எங்கள் ${products} பொருட்கள், விலை, இருப்பு, ரிவியூ எனக்குத் தெரியும்.`,
   unknown: 'அது எனக்குப் புரியவில்லை. ஒரு பொருளைத் தேட, தேர்வு செய்ய, அல்லது உங்கள் ஆர்டர் பற்றிக் கேளுங்கள்.',
 
   found: (shown, all) => (all > shown ? `${all} பொருட்கள் பொருந்துகின்றன. சிறந்த ${shown} இங்கே.` : shown === 1 ? 'இது பொருந்துகிறது.' : `இந்த ${shown} பொருந்துகின்றன. சிறந்தது முதலில் உள்ளது.`),

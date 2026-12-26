@@ -11,7 +11,7 @@ import { NOT_ABOUT_MONEY } from '../memory.ts';
 import { skillsFor } from '../skills.ts';
 import { toolsFor, type Call } from '../tools.ts';
 
-const NAME = 'Shopi AI';
+const NAME = 'ParcelBridge AI';
 const DAY_NAME = new Intl.DateTimeFormat('en-IN', { dateStyle: 'full', timeZone: 'Asia/Kolkata' });
 
 export function askRoutes(callAs: (env: Env, origin: string, id: string, app: string) => Call) {

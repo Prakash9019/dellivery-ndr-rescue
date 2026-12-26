@@ -21,7 +21,7 @@ function WhatsApp({ text, code, product }: Offer) {
   const [before, after] = whatsappText(text, link).split(link);
   return (
     <div className="look-chat">
-      <header><span>S</span><b>Shopi</b></header>
+      <header><span>S</span><b>ParcelBridge</b></header>
       <div className="look-bubble"><img src={`/photos/${product.id}-800.webp`} alt="" /><p>{before}<u>{link}</u>{after}</p><small>11:24</small></div>
     </div>
   );
@@ -36,7 +36,7 @@ function Email({ text, percent, code, until, product }: Offer) {
       <div className={`look-mail ${phone ? 'on-phone' : ''}`}>
         <p className="look-subject"><small>Subject</small><b>{subject}</b></p>
         <div className="look-letter">
-          <b className="look-logo">Shopi</b>
+          <b className="look-logo">ParcelBridge</b>
           <h4>{subject}</h4>
           <p>{text}</p>
           <div className="look-product"><img src={`/photos/${product.id}-400.webp`} alt="" /><div><b>{product.name}</b><b>{rupees(product.price)}</b><p>{percent}% off with your code<b>{code}</b>Until {until}</p></div></div>

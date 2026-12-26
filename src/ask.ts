@@ -42,7 +42,7 @@ export function describeTool({ kind, name, about, shape }: Pick<Tool, 'kind' | '
   return `${name}${kind === 'look' ? '' : '*'}(${inputs.join(', ')}): ${about.split('. ')[0].slice(0, 140)}`;
 }
 
-const instructions = ({ tools, pages, memory, steps }: Question) => `You are the assistant inside the dashboard of Shopi, an online shop in India. You work for the merchant.
+const instructions = ({ tools, pages, memory, steps }: Question) => `You are the assistant inside the dashboard of ParcelBridge, an online shop in India. You work for the merchant.
 You do not know the shop's figures. Read them with tools, and never guess one.
 
 Answer with one JSON object and nothing else:

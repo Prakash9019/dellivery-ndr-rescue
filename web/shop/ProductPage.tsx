@@ -132,7 +132,7 @@ export function ProductPage({ product, onAsk }: { product: Shown; onAsk: (questi
           </ul>
           <dl className="about">{facts.map(([name, fact]) => <div key={name}><dt>{name}</dt><dd>{fact}</dd></div>)}</dl>
           <div className="buttons">
-            <button className="outline" onClick={() => onAsk(`Tell me about the ${product.name}`)}><Icon name="spark" /> Ask Shopi about this</button>
+            <button className="outline" onClick={() => onAsk(`Tell me about the ${product.name}`)}><Icon name="spark" /> Ask ParcelBridge about this</button>
             <button className="outline" onClick={() => share(product)}><Icon name="share" /> Share</button>
           </div>
         </div>

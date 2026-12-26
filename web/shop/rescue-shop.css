@@ -55,3 +55,10 @@
   .shop .hero h1 { font-size: 34px; }
   .shop .hero > .hero-demo, .shop .hero > .hero-side { min-height: 135px; padding: 16px; }
 }
+
+.shop .hero-main img { width: 47%; height: 100%; object-fit: cover; object-position: center; }
+@media (max-width: 640px) {
+  .shop .hero-main img { width: 100%; height: 175px; object-fit: cover; }
+}
+
+.shop .logo .parcel-mark { width: 38px; height: 38px; padding: 3px; border-radius: 12px; background: #e2f1e8; color: #173d33; }
