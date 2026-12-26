@@ -8,7 +8,7 @@
 import type { OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { DurableObject } from 'cloudflare:workers';
 import {
-  DEFAULT_POLICY, greeting, isOver, open, reminder, respond, startLanguage,
+  DEFAULT_POLICY, greeting, isOver, open, reminder, respond, resumeConfirmed, startLanguage,
   type Conversation, type Policy, type Tools, type WriteResult,
 } from './agent.ts';
 import { askModel } from './llm.ts';
@@ -18,7 +18,7 @@ import { daytime } from './dates.ts';
 import type { WhatsAppMethods } from './link.ts';
 import type { Agreed } from './orders.ts';
 import type { Shop } from './owner.ts';
-import { RateLimiter, TmsClient, TmsRefused, TmsUnavailable, type NdrEvent, type Write } from './tms.ts';
+import { deliveryOutcome, RateLimiter, TmsClient, TmsRefused, TmsUnavailable, type NdrEvent, type Write } from './tms.ts';
 import { readWithRules, type Language, type Llm } from './understand.ts';
 
 export interface Env {
@@ -29,6 +29,7 @@ export interface Env {
   SHOP: DurableObjectNamespace<Shop>;
   TMS_BASE_URL: string;
   TMS_API_KEY: string;
+  TMS_WEBHOOK_SECRET?: string;
   /** "on": visitors may look at the dashboard without a password. */
   DEMO?: string;
   EVAL_HOOKS: string;
@@ -93,6 +94,11 @@ CREATE TABLE IF NOT EXISTS opted_out (customer TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS requests (
   conversation_id TEXT, key TEXT, text_hash TEXT, response TEXT, PRIMARY KEY (conversation_id, key));
+CREATE TABLE IF NOT EXISTS turns (
+  conversation_id TEXT PRIMARY KEY, id TEXT, text TEXT, request_key TEXT, text_hash TEXT,
+  message_id INTEGER, checkpoint TEXT);
+CREATE TABLE IF NOT EXISTS delivery_observations (
+  awb TEXT PRIMARY KEY, checked_at INTEGER, outcome TEXT);
 `;
 
 type Metrics = ReturnType<Desk['count']>;
@@ -231,12 +237,12 @@ export class Desk extends DurableObject<Env> {
     for (const { text, sender } of unanswered) this.ctx.waitUntil(this.shop.say(phone, text, sender === 'ops'));
   }
 
-  /** Handles one customer message. Returns our replies once every TMS write has finished. */
+  /** Journal a turn before any external side effects. A restart resumes the same decision IDs. */
   async receive(id: string, text: string, requestKey?: string): Promise<Message[] | null> {
     return this.oneAtATime(id, async () => {
       const row = this.first('SELECT * FROM conversations WHERE id = ?', id);
       if (!row) return null;
-      const hash = requestKey ? await sha256(text) : '';
+      const hash = await sha256(text);
       if (requestKey) {
         const receipt = this.first('SELECT text_hash, response FROM requests WHERE conversation_id = ? AND key = ?', id, requestKey);
         if (receipt) {
@@ -244,38 +250,76 @@ export class Desk extends DurableObject<Env> {
           return JSON.parse(receipt.response as string) as Message[];
         }
       }
-      const finish = (messages: Message[]) => {
-        if (requestKey) this.sql.exec('INSERT INTO requests VALUES (?, ?, ?, ?)', id, requestKey, hash, JSON.stringify(messages));
-        return messages;
-      };
-      const last = this.say(id, 'customer', text);
-      const c = JSON.parse(row.state as string) as Conversation;
-      const stop = readWithRules(text, Date.now()).facts.stop;
-      if (!row.is_test && await this.isOptedOut(row.awb as string)) {
+      const previous = this.first('SELECT * FROM turns WHERE conversation_id = ?', id);
+      if (previous) {
+        const same = previous.text_hash === hash && (previous.request_key ?? null) === (requestKey ?? null);
+        if (requestKey && previous.request_key === requestKey && !same) throw new Error('REQUEST_KEY_REUSED');
+        const replies = await this.completeTurn(id, previous);
+        if (same) return replies;
+      }
+      const turnId = crypto.randomUUID();
+      this.ctx.storage.transactionSync(() => {
+        const messageId = this.say(id, 'customer', text);
+        this.sql.exec('INSERT INTO turns (conversation_id, id, text, request_key, text_hash, message_id) VALUES (?, ?, ?, ?, ?, ?)',
+          id, turnId, text, requestKey ?? null, hash, messageId);
+      });
+      await this.wakeAt(Date.now() + RETRY_EVERY);
+      return this.completeTurn(id, this.first('SELECT * FROM turns WHERE conversation_id = ?', id)!);
+    });
+  }
+
+  private async completeTurn(id: string, turn: Row): Promise<Message[]> {
+    const row = this.first('SELECT * FROM conversations WHERE id = ?', id)!;
+    const text = turn.text as string;
+    const c = JSON.parse(row.state as string) as Conversation;
+    const stop = readWithRules(text, Date.now()).facts.stop;
+    const finish = (messages: Message[]) => {
+      if (turn.request_key) this.sql.exec('INSERT OR REPLACE INTO requests VALUES (?, ?, ?, ?)',
+        id, turn.request_key, turn.text_hash, JSON.stringify(messages));
+      this.sql.exec('DELETE FROM turns WHERE conversation_id = ?', id);
+      return messages;
+    };
+    if (!stop && !row.is_test && await this.isOptedOut(row.awb as string) && !turn.checkpoint) {
+      return this.ctx.storage.transactionSync(() => {
         c.status = 'opted_out';
         this.saveState(id, c);
         this.sql.exec('UPDATE conversations SET due_at = NULL WHERE id = ?', id);
         return finish([]);
+      });
+    }
+    if (!turn.checkpoint && ((row.controller === 'human' && !stop) ||
+      (!stop && this.first("SELECT 1 AS x FROM decisions WHERE conversation_id = ? AND status = 'pending'", id)))) {
+      return this.ctx.storage.transactionSync(() => finish([]));
+    }
+    this.sql.exec('UPDATE conversations SET due_at = NULL WHERE id = ?', id);
+    const awb = row.awb as string;
+    const before = c.status;
+    if (stop && before !== 'opted_out') await this.rememberOptOut(id, awb);
+    let step = 0;
+    const tools = this.toolsFor(id);
+    tools.save = (action, body) => {
+      // Checkpoint the interpreted draft before contacting the TMS. Replays do
+      // not ask the model to interpret the confirmation a second time.
+      if (!turn.checkpoint) {
+        turn.checkpoint = JSON.stringify(c);
+        this.sql.exec('UPDATE turns SET checkpoint = ? WHERE conversation_id = ?', turn.checkpoint, id);
       }
-      // A person is handling this chat, but STOP must always work.
-      if (row.controller === 'human' && !stop) return finish([]);
-      if (!stop && this.first("SELECT 1 AS x FROM decisions WHERE conversation_id = ? AND status = 'pending'", id)) return finish([]);
-
-      this.sql.exec('UPDATE conversations SET due_at = NULL WHERE id = ?', id);
-      const awb = row.awb as string;
-      const before = c.status;
-      if (stop && before !== 'opted_out') await this.rememberOptOut(id, awb);
-      const replies = await respond(c, text, this.toolsFor(id, awb));
-      if (!stop && c.status === 'opted_out' && before !== 'opted_out') await this.rememberOptOut(id, awb);
-      // First stop, then answer: stopping drops every message that still waits, and our answer must not be one of them.
+      return this.decide(id, awb, action, body, `${turn.id}:${step++}`);
+    };
+    const final = turn.checkpoint ? JSON.parse(turn.checkpoint as string) as Conversation : c;
+    const replies = turn.checkpoint ? await resumeConfirmed(final, tools) : await respond(final, text, tools);
+    if (!stop && final.status === 'opted_out' && before !== 'opted_out') await this.rememberOptOut(id, awb);
+    const result = this.ctx.storage.transactionSync(() => {
       for (const reply of replies) this.say(id, 'agent', reply);
-      this.saveState(id, c);
-      if (c.status !== before) this.log(awb, `CONVERSATION_${c.status.toUpperCase()}`);
-      this.report(awb, before, c);
-      if (c.status === 'needs_ops') this.sql.exec(`UPDATE conversations SET controller = 'human' WHERE id = ?`, id);
-      if (c.status === 'open') await this.setDue(id, 'remind');
-      return finish(this.messages(id, last));
+      this.saveState(id, final);
+      if (final.status !== before) this.log(awb, `CONVERSATION_${final.status.toUpperCase()}`);
+      if (final.status === 'needs_ops') this.sql.exec("UPDATE conversations SET controller = 'human' WHERE id = ?", id);
+      const wake = final.status === 'open' ? this.putDue(id, 'remind') : null;
+      return { messages: finish(this.messages(id, turn.message_id as number)), wake };
     });
+    this.report(awb, before, final);
+    if (result.wake !== null) await this.wakeAt(result.wake);
+    return result.messages;
   }
 
   /** Tells the open dashboards how this chat goes on. */
@@ -371,6 +415,11 @@ export class Desk extends DurableObject<Env> {
       FROM conversations WHERE id IN (SELECT conversation_id FROM shipments) AND EXISTS (SELECT 1 FROM messages WHERE conversation_id = conversations.id)`)!;
     const times = this.sql.exec(`SELECT resolved_at - started_at AS t FROM conversations WHERE resolved_at IS NOT NULL ORDER BY t`).toArray();
     const rescued = Number(m.rescued ?? 0);
+    const observed = this.first(`SELECT SUM(o.outcome = 'delivered') AS delivered, SUM(o.outcome = 'returned') AS returned
+      FROM delivery_observations o JOIN shipments s ON s.awb = o.awb
+      JOIN conversations c ON c.id = s.conversation_id WHERE c.rescued = 1`)!;
+    const delivered = Number(observed.delivered ?? 0);
+    const returned = Number(observed.returned ?? 0);
     const costInr = Number(m.cost_unknown ?? 0) ? null : Number(m.cost_usd ?? 0) * INR_PER_USD;
     const pick = (column: string) =>
       this.sql.exec(`SELECT DISTINCT ${column} AS v FROM shipments ORDER BY v`).toArray().map((row) => row.v as string);
@@ -380,9 +429,11 @@ export class Desk extends DurableObject<Env> {
       resolved: Number(m.resolved ?? 0),
       needsOps: Number(m.needs_ops ?? 0),
       rescued,
+      delivered, returned, awaitingDelivery: Math.max(0, rescued - delivered - returned),
       medianMs: times.length ? (times[Math.floor(times.length / 2)].t as number) : null,
       costInr,
       costPerRescue: rescued && costInr !== null ? costInr / rescued : null,
+      costPerDelivered: delivered && costInr !== null ? costInr / delivered : null,
       importing: this.setting('import_page') !== null,
       brands: pick('brand'),
       reasons: pick('reason'),
@@ -482,6 +533,9 @@ export class Desk extends DurableObject<Env> {
 
   /** The TMS webhook can drop events, so it only makes us poll sooner. */
   async pollSoon(): Promise<void> {
+    const last = Number(this.setting('webhook_at') ?? 0);
+    if (Date.now() - last < MINUTE) return;
+    this.setSetting('webhook_at', String(Date.now()));
     this.setSetting('poll_at', '0');
     await this.wakeAt(Date.now() + 1000);
   }
@@ -497,11 +551,34 @@ export class Desk extends DurableObject<Env> {
       console.warn('NDR feed not reachable, trying again later');
       if (this.setting('import_page') === null) this.setSetting('poll_at', String(Date.now() + MINUTE));
     }
+    const interrupted = this.sql.exec('SELECT conversation_id, text, request_key FROM turns LIMIT 50').toArray();
+    for (const turn of interrupted) await this.receive(turn.conversation_id as string, turn.text as string, (turn.request_key as string | null) ?? undefined);
     await this.retryPending();
+    await this.observeDeliveries();
     this.missCalls();
     const due = this.sql.exec('SELECT id FROM conversations WHERE due_at <= ? LIMIT 50', Date.now()).toArray();
     for (const row of due) await this.runDue(row.id as string);
     await this.scheduleNext();
+  }
+
+  /** Recheck accepted fixes against downstream shipment status, within the TMS budget. */
+  private async observeDeliveries(): Promise<void> {
+    if (this.setting('poll_at') === null || Number(this.setting('observe_at') ?? 0) > Date.now()) return;
+    this.setSetting('observe_at', String(Date.now() + POLL_EVERY));
+    const rows = this.sql.exec(`SELECT s.awb FROM shipments s JOIN conversations c ON c.id = s.conversation_id
+      LEFT JOIN delivery_observations o ON o.awb = s.awb
+      WHERE c.rescued = 1 AND (o.outcome IS NULL OR o.outcome = 'pending')
+      ORDER BY COALESCE(o.checked_at, 0) LIMIT 3`).toArray();
+    for (const { awb } of rows) {
+      let outcome = 'pending';
+      try {
+        const shipment = await this.tms(true).shipment(awb as string);
+        outcome = deliveryOutcome(shipment.status);
+      } catch { /* Retry at the next observation window. */ }
+      const old = this.first('SELECT outcome FROM delivery_observations WHERE awb = ?', awb as string)?.outcome;
+      this.sql.exec('INSERT OR REPLACE INTO delivery_observations VALUES (?, ?, ?)', awb as string, Date.now(), outcome);
+      if (outcome !== 'pending' && old !== outcome) this.log(awb as string, 'DELIVERY_' + outcome.toUpperCase());
+    }
   }
 
   /** First run: reads the whole feed, a few pages at a time. */
@@ -613,17 +690,22 @@ export class Desk extends DurableObject<Env> {
   }
 
   private async setDue(id: string, step: 'remind' | 'hand_over'): Promise<void> {
+    await this.wakeAt(this.putDue(id, step));
+  }
+
+  private putDue(id: string, step: 'remind' | 'hand_over'): number {
     const reminded = this.first(`SELECT due FROM conversations WHERE id = ?`, id)?.due === 'hand_over';
     const soon = Date.now() + Number(this.env.REMINDER_MINUTES) * MINUTE;
     // A customer who was already reminded once is not reminded again.
     const due = reminded ? 'hand_over' : step;
     const at = due === 'remind' ? daytime(soon) : soon;
     this.sql.exec('UPDATE conversations SET due = ?, due_at = ? WHERE id = ?', due, at, id);
-    await this.wakeAt(at);
+    return at;
   }
 
   private async scheduleNext(): Promise<void> {
     const times: number[] = [];
+    if (this.first('SELECT 1 AS x FROM turns')) times.push(Date.now() + RETRY_EVERY);
     if (this.setting('import_page') !== null) times.push(Date.now() + 1000);
     if (this.setting('poll_at') !== null) times.push(Number(this.setting('poll_at')));
     if (this.first(`SELECT 1 AS x FROM decisions WHERE status = 'pending'`)) times.push(Date.now() + RETRY_EVERY);
@@ -645,10 +727,10 @@ export class Desk extends DurableObject<Env> {
     return new TmsClient(this.env.TMS_BASE_URL, this.setting('tms_key') ?? '', { limiter: this.limiter, background });
   }
 
-  private toolsFor(id: string, awb: string): Tools {
+  private toolsFor(id: string): Tools {
     return {
       now: () => Date.now(),
-      llm: this.llm,
+      llm: this.env.OPENROUTER_API_KEY && this.env.OPENROUTER_MODEL && this.env.OPENROUTER_BASE_URL ? this.llm : null,
       isServiceable: async (pincode) => {
         try {
           return await this.tms().isServiceable(pincode);
@@ -656,7 +738,7 @@ export class Desk extends DurableObject<Env> {
           return null;
         }
       },
-      save: (action, body) => this.decide(id, awb, action, body),
+      save: async () => { throw new Error('Missing turn journal'); },
       onUsage: ({ inputTokens, outputTokens, costUsd }) => {
         this.sql.exec('UPDATE conversations SET tokens_in = tokens_in + ?, tokens_out = tokens_out + ?, cost_usd = cost_usd + ?, cost_unknown = cost_unknown + ? WHERE id = ?', inputTokens, outputTokens, costUsd ?? 0, costUsd === undefined ? 1 : 0, id);
       },
@@ -667,12 +749,21 @@ export class Desk extends DurableObject<Env> {
   private llm: Llm = (system, user) => askModel(this.env, system, user);
 
   /** Saves a decision before sending it, so a crash can never lose it or send it twice. */
-  private async decide(id: string, awb: string, action: Write['action'], body: Write['body']): Promise<WriteResult> {
+  private async decide(id: string, awb: string, action: Write['action'], body: Write['body'], decisionId: string): Promise<WriteResult> {
+    const existing = this.first('SELECT status FROM decisions WHERE id = ?', decisionId);
+    if (existing?.status === 'saved') {
+      let paymentLink: string | undefined;
+      if (action === 'payment-mode') {
+        try { paymentLink = (await this.tms().shipment(awb)).payment_link ?? undefined; } catch { /* Already saved. */ }
+      }
+      return { ok: true, paymentLink };
+    }
+    if (existing) return this.send(awb, { id: decisionId, action, body });
     // A newer decision replaces an older one that is still waiting.
     this.sql.exec(
       `UPDATE decisions SET status = 'replaced' WHERE conversation_id = ? AND status = 'pending' AND action != 'opt-out'
        AND (action = ? OR action = 'rto' OR ? = 'rto')`, id, action, action);
-    const write: Write = { id: crypto.randomUUID(), action, body };
+    const write: Write = { id: decisionId, action, body };
     this.sql.exec(`INSERT INTO decisions (id, conversation_id, awb, action, body, status, at) VALUES (?, ?, ?, ?, ?, 'pending', ?)`,
       write.id, id, awb, action, JSON.stringify(body), Date.now());
     const result = await this.send(awb, write);
@@ -686,14 +777,18 @@ export class Desk extends DurableObject<Env> {
   private async send(awb: string, write: Write): Promise<WriteResult> {
     try {
       const shipment = await this.tms().write(awb, write);
-      this.sql.exec(`UPDATE decisions SET status = 'saved' WHERE id = ?`, write.id);
-      this.log(awb, TMS_EVENTS[write.action], write.action);
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec(`UPDATE decisions SET status = 'saved' WHERE id = ?`, write.id);
+        this.log(awb, TMS_EVENTS[write.action], write.action);
+      });
       return { ok: true, paymentLink: shipment.payment_link ?? undefined };
     } catch (error) {
       if (error instanceof TmsUnavailable) return { ok: false, pending: true };
       if (!(error instanceof TmsRefused)) throw error;
-      this.sql.exec(`UPDATE decisions SET status = 'refused' WHERE id = ?`, write.id);
-      this.log(awb, 'TMS_REFUSED', `${write.action}: ${error.code}`);
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec(`UPDATE decisions SET status = 'refused' WHERE id = ?`, write.id);
+        this.log(awb, 'TMS_REFUSED', `${write.action}: ${error.code}`);
+      });
       return { ok: false, pending: false, code: error.code };
     }
   }

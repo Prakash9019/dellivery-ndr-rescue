@@ -53,6 +53,38 @@ test('nothing is written before the customer confirms', async () => {
   expect(writes).toMatchObject([{ action: 'reattempt', body: { date: '2026-12-25', slot: 'evening' } }]);
 });
 
+test.each([
+  'Please do not cancel my order',
+  'I do not want to pay online',
+  "Don't switch to prepaid",
+  'ऑनलाइन भुगतान नहीं करना है',
+])('does not turn a negated request into a write: %s', async (text) => {
+  const { send, writes } = chat();
+  await send(text);
+  await send('yes');
+  expect(writes).toEqual([]);
+});
+
+test('a model cannot turn explicit negation into a cancellation', async () => {
+  const llm: Llm = async () => ({
+    text: JSON.stringify({ cancel: true, payOnline: true, confirm: 'no' }),
+    usage: { inputTokens: 1, outputTokens: 1 },
+  });
+  const { send, writes } = chat({ llm });
+  await send('Please do not cancel my order');
+  await send('yes');
+  expect(writes).toEqual([]);
+});
+
+test('asks for the city when a new serviceable pincode is not in the city table', async () => {
+  const { send, writes } = chat({ reason: 'ADDRESS_ISSUE' });
+  await send('Flat 12, Rose Road, near City Hospital, 263601');
+  expect(await send('yes')).toContain('city');
+  await send('Haldwani');
+  await send('yes');
+  expect(writes).toMatchObject([{ action: 'address', body: { city: 'Haldwani', pincode: '263601' } }]);
+});
+
 test('a second yes does not book again', async () => {
   const { send, writes } = chat();
   for (const text of ['tomorrow evening', 'yes', 'yes', 'ok']) await send(text);

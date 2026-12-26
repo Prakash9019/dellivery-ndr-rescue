@@ -10,6 +10,7 @@ import { authorize, checkPassword, connections, MERCHANT, withMcp } from './conn
 import type { Env } from './desk.ts';
 import { body, spanIn, deskForKey, deskOf, loadProducts, mainDesk, readText, shop, whole, type App, type Ops, type Words } from './http.ts';
 import { mcpServer } from './mcp.ts';
+import { sha256 } from './hash.ts';
 import { lineName, NEXT, type Agreed, type OrderStatus, type ShopOrder } from './orders.ts';
 import { hideKeys, withoutContacts } from './privacy.ts';
 import { isGrouping } from './reports.ts';
@@ -410,9 +411,16 @@ app.route('/api/shop', assistant);
 for (const part of [emailPublic, marketingPublic, productsPublic, whatsappPublic]) app.route('/', part);
 app.route('/authorize', authorize);
 
-// The TMS calls this for ndr.created. The content is not trusted: it only makes us check the feed now.
+// Polling remains active when webhook authentication is not configured.
 
 app.post('/api/webhooks/tms', async (c) => {
+  if (!c.env.TMS_WEBHOOK_SECRET) return c.notFound();
+  const supplied = c.req.header('X-TMS-Webhook-Token') ?? c.req.query('token') ?? '';
+  if (supplied.length > 256) return c.json({ error: 'Unauthorized' }, 401);
+  const [given, expected] = await Promise.all([sha256(supplied), sha256(c.env.TMS_WEBHOOK_SECRET)]);
+  let difference = 0;
+  for (let i = 0; i < expected.length; i++) difference |= given.charCodeAt(i) ^ expected.charCodeAt(i);
+  if (difference !== 0) return c.json({ error: 'Unauthorized' }, 401);
   await (await mainDesk(c.env)).pollSoon();
   return c.json({ ok: true });
 });

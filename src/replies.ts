@@ -61,6 +61,7 @@ interface Phrases {
   askLine1: string;
   askLandmark: string;
   askPincode: string;
+  askCity: string;
   badPincode: string;
   notServed: (pincode: string) => string;
   askPayment: string;
@@ -108,6 +109,7 @@ export const PHRASES: Record<Language, Phrases> = {
     askLine1: 'What is your house or flat number and street?',
     askLandmark: 'What is a landmark near you?',
     askPincode: 'What is the 6-digit pincode?',
+    askCity: 'Which city is this address in?',
     badPincode: 'That pincode does not look complete. A pincode has 6 digits. Could you check it?',
     notServed: (p) => `Sorry, we do not deliver to pincode ${p}. Could you check it, or give another one?`,
     askPayment: 'Would you like to pay online, or choose another day and keep the cash ready?',
@@ -153,6 +155,7 @@ export const PHRASES: Record<Language, Phrases> = {
     askLine1: 'Aapka ghar ya flat number aur street kya hai?',
     askLandmark: 'Aapke paas ka koi landmark batayein.',
     askPincode: '6 digit ka pincode kya hai?',
+    askCity: 'Yeh address kis shehar mein hai?',
     badPincode: 'Yeh pincode poora nahi lag raha. Pincode mein 6 digit hote hain. Ek baar check karein?',
     notServed: (p) => `Sorry, pincode ${p} par hum delivery nahi karte. Ek baar check karein, ya doosra pincode dein?`,
     askPayment: 'Aap online pay karna chahenge, ya kisi aur din cash ready rakhenge?',
@@ -198,6 +201,7 @@ export const PHRASES: Record<Language, Phrases> = {
     askLine1: 'आपका मकान या फ्लैट नंबर और गली क्या है?',
     askLandmark: 'अपने पास का कोई लैंडमार्क बताइए।',
     askPincode: '6 अंकों का पिनकोड क्या है?',
+    askCity: 'यह पता किस शहर में है?',
     badPincode: 'यह पिनकोड पूरा नहीं लग रहा। पिनकोड में 6 अंक होते हैं। कृपया एक बार जाँच लें।',
     notServed: (p) => `माफ़ कीजिए, पिनकोड ${p} पर हम डिलीवरी नहीं करते। कृपया जाँच लें या दूसरा पिनकोड दें।`,
     askPayment: 'क्या आप ऑनलाइन भुगतान करना चाहेंगे, या किसी और दिन नकद तैयार रखेंगे?',
@@ -243,6 +247,7 @@ export const PHRASES: Record<Language, Phrases> = {
     askLine1: 'உங்கள் வீட்டு எண் மற்றும் தெரு என்ன?',
     askLandmark: 'அருகிலுள்ள ஒரு அடையாளத்தைச் சொல்லுங்கள்.',
     askPincode: '6 இலக்க பின்கோடு என்ன?',
+    askCity: 'இந்த முகவரி எந்த நகரத்தில் உள்ளது?',
     badPincode: 'இந்த பின்கோடு முழுமையாக இல்லை. பின்கோடில் 6 இலக்கங்கள் இருக்கும். சரிபார்க்க முடியுமா?',
     notServed: (p) => `மன்னிக்கவும், ${p} பின்கோடுக்கு நாங்கள் டெலிவரி செய்வதில்லை. சரிபார்த்து வேறு பின்கோடு தர முடியுமா?`,
     askPayment: 'ஆன்லைனில் பணம் செலுத்த விரும்புகிறீர்களா, அல்லது வேறு நாளில் பணம் தயாராக வைத்திருப்பீர்களா?',

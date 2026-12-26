@@ -1,5 +1,12 @@
 import { expect, test } from 'vitest';
-import { RateLimiter, TmsClient, TmsRefused, TmsUnavailable, type Write } from '../src/tms.ts';
+import { deliveryOutcome, RateLimiter, TmsClient, TmsRefused, TmsUnavailable, type Write } from '../src/tms.ts';
+
+test.each([
+  ['DELIVERED', 'delivered'], ['RTO_COMPLETED', 'returned'], ['RTO_DELIVERED', 'returned'],
+  ['RTO_CONFIRMED', 'pending'], ['REATTEMPT_SCHEDULED', 'pending'], ['UNKNOWN', 'pending'],
+])('classifies only terminal shipment status %s', (status, outcome) => {
+  expect(deliveryOutcome(status)).toBe(outcome);
+});
 
 const WRITE: Write = { id: 'decision-1', action: 'reattempt', body: { date: '2026-12-25', slot: 'morning' } };
 

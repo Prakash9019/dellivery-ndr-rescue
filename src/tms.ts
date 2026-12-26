@@ -41,6 +41,14 @@ export interface Shipment {
   timeline?: { at: string; event: string; detail: string }[];
 }
 
+/** Only terminal TMS statuses count as observed delivery outcomes. */
+export function deliveryOutcome(status: string): 'delivered' | 'returned' | 'pending' {
+  const normalized = status.trim().toUpperCase();
+  if (normalized === 'DELIVERED') return 'delivered';
+  if (['RETURNED', 'RTO_COMPLETED', 'RTO_DELIVERED'].includes(normalized)) return 'returned';
+  return 'pending';
+}
+
 /** One change to a shipment. `id` identifies the decision and never changes. */
 export interface Write {
   id: string;

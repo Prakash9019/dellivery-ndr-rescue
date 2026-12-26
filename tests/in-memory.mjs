@@ -29,7 +29,7 @@ export function memory() {
   };
   const ctx = {
     alarm: null, told: [], waitUntil: () => {}, getWebSockets: () => [{ send: (text) => ctx.told.push(JSON.parse(text)) }],
-    storage: { sql: { exec }, sync: async () => {}, setAlarm: async (time) => { ctx.alarm = time; }, transactionSync: (run) => run() },
+    storage: { sql: { exec }, sync: async () => {}, getAlarm: async () => ctx.alarm, setAlarm: async (time) => { ctx.alarm = time; }, transactionSync: (run) => run() },
   };
   return ctx;
 }

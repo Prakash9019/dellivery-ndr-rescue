@@ -54,7 +54,8 @@ await check('English reschedule and duplicate request', async () => {
 });
 await check('Hinglish reschedule', async () => {
   const { id, awb } = await start('FUTURE_DELIVERY_REQUESTED', 'hinglish');
-  await message(id, 'kal subah bhej do'); await message(id, 'haan');
+  const day = nextDay() === 'tomorrow' ? 'kal' : 'parso';
+  await message(id, day + ' subah bhej do'); await message(id, 'haan');
   assert.equal((await shipment(awb)).next_attempt.slot, 'morning');
 });
 await check('Hindi cancellation', async () => {

@@ -10,11 +10,11 @@ import { openDates, openSlots } from './dates.ts';
 import { cityOf } from './places.ts';
 import { PHRASES, confirmText, reasonOf, savedText, text as say, type AddressDraft, type Draft, type OrderInfo } from './replies.ts';
 import type { Write } from './tms.ts';
-import { combine, readWithLlm, readWithRules, type Facts, type Language, type Llm, type Usage } from './understand.ts';
+import { combine, protectNegation, readWithLlm, readWithRules, type Facts, type Language, type Llm, type Usage } from './understand.ts';
 
 /** What our last message asked the customer. */
 export type Asked =
-  | 'want' | 'address' | 'line1' | 'landmark' | 'pincode' | 'payment' | 'refused'
+  | 'want' | 'address' | 'line1' | 'landmark' | 'pincode' | 'city' | 'payment' | 'refused'
   | 'date' | 'slot' | 'optionalSlot' | 'confirm' | 'change' | 'nothing';
 
 export type Status = 'open' | 'resolved' | 'closed' | 'opted_out' | 'needs_ops';
@@ -207,16 +207,16 @@ type MessageFacts = Facts & { changed: boolean };
 async function understand(c: Conversation, message: string, tools: Tools): Promise<MessageFacts> {
   const { facts: rules, clear } = readWithRules(message, tools.now());
   const address = parseAddress(message);
-  const waitingForAddressText = c.asked === 'line1' || c.asked === 'landmark' || c.asked === 'pincode' || c.asked === 'address';
+  const waitingForAddressText = c.asked === 'line1' || c.asked === 'landmark' || c.asked === 'pincode' || c.asked === 'address' || c.asked === 'city';
   // While we wait for an address, unread text may be one, so it stays out of the LLM.
   const mayHoldAddress = waitingForAddressText && !address.line1 && /\d/.test(message);
-  if (clear || !tools.llm || mayHoldAddress || (c.asked === 'landmark' && !address.line1)) return { ...rules, changed: false };
+  if (clear || !tools.llm || mayHoldAddress || ((c.asked === 'landmark' || c.asked === 'city') && !address.line1)) return { ...rules, changed: false };
 
   try {
     const safe = maskForModel(message, c.order.name);
     const { facts, usage } = await readWithLlm(tools.llm, safe, c.asked, tools.now());
     tools.onUsage(usage);
-    return { ...combine(rules, facts), changed: false };
+    return { ...protectNegation(message, combine(rules, facts)), changed: false };
   } catch (error) {
     tools.onLlmError(error);
     return { ...rules, changed: false };
@@ -265,11 +265,18 @@ async function updateDraft(c: Conversation, message: string, facts: MessageFacts
 
   async function updateAddress(c: Conversation, message: string, facts: Facts, tools: Tools): Promise<string[] | null> {
     const parts = parseAddress(message);
-    const expected = !!c.draft.address || reasonOf(c.reason) === 'address' || ['address', 'line1', 'landmark', 'pincode'].includes(c.asked);
+    const expected = !!c.draft.address || reasonOf(c.reason) === 'address' || ['address', 'line1', 'landmark', 'pincode', 'city'].includes(c.asked);
     const plainText = !facts.confirm && !facts.date && !facts.slot && !facts.payOnline && !facts.cancel && !facts.abusive
       && !facts.discount && !facts.offTopic && !facts.wantsHuman && !facts.asksAboutOrder && !facts.wrongAddress;
     if (c.asked === 'line1' && !parts.line1 && !parts.pincode && plainText) parts.line1 = message.trim();
     if (c.asked === 'landmark' && !parts.landmark && !parts.pincode && plainText) parts.landmark = message.trim();
+    if (c.asked === 'city' && c.draft.address && plainText && !parts.pincode && !parts.line1) {
+      const city = message.trim();
+      if (city.length <= 80 && /^[\p{L}\p{M} .'-]+$/u.test(city)) {
+        c.draft.address.city = city;
+        return done();
+      }
+    }
 
     if (parts.badPincode && !expected && !parts.line1) delete parts.badPincode;
     if (parts.landmark && !expected && !parts.line1 && !parts.pincode) delete parts.landmark;
@@ -301,7 +308,7 @@ async function updateDraft(c: Conversation, message: string, facts: MessageFacts
       }
       address.pincode = parts.pincode;
       // The customer may have moved to another city, and often writes it behind the street.
-      address.city = cityOf(parts.pincode) || address.city;
+      address.city = cityOf(parts.pincode) || (parts.pincode === c.address.pincode ? c.address.city : undefined);
       if (address.line1) address.line1 = withoutCity(address.line1, address.city ?? '');
     }
     return null;
@@ -322,6 +329,7 @@ function nextStep(c: Conversation, now: number): string[] {
     if (!address.line1) return ask('line1', p.askLine1);
     if (!address.landmark) return ask('landmark', p.askLandmark);
     if (!address.pincode) return ask('pincode', p.askPincode);
+    if (!address.city) return ask('city', p.askCity);
   }
   if (slot && !date) return ask('date', say.askDate(c.language, openDates(now)));
   if (date && !slot) return ask('slot', say.askSlot(c.language, openSlots(date, now)));
@@ -337,6 +345,7 @@ function pendingQuestion(c: Conversation, now: number): string {
     case 'line1': return p.askLine1;
     case 'landmark': return p.askLandmark;
     case 'pincode': return p.askPincode;
+    case 'city': return p.askCity;
     case 'payment': return p.askPayment;
     case 'refused': return p.askRefused;
     case 'date': return say.askDate(c.language, openDates(now));
@@ -390,6 +399,15 @@ async function commit(c: Conversation, tools: Tools): Promise<string[]> {
     replies.push(say.askOptionalSlot(c.language, openDates(tools.now())));
   }
   return replies;
+}
+
+/** Resume a confirmed turn from the durable checkpoint taken before its first write. */
+export async function resumeConfirmed(c: Conversation, tools: Tools): Promise<string[]> {
+  if (c.status === 'opted_out') {
+    await tools.save('opt-out', {});
+    return [PHRASES[c.language].stopped];
+  }
+  return commit(c, tools);
 }
 
 /** The TMS said no. Ask for a better value, or pass it to the ops team. */

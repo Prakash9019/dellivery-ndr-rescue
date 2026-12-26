@@ -68,6 +68,16 @@ const ORDER_QUESTION = /\b(?:what (?:is|did|was) .{0,20}(?:order|item|product|pa
 const OFF_TOPIC = /\b(?:cricket|match|score|weather|movie|joke|news|election|ipl|song)\b|मैच|मौसम|क्रिकेट|மேட்ச்|வானிலை|கிரிக்கெட்/i;
 const DELIVERY_WORDS = /\b(?:deliver\w*|come|send|bring|aa jao|aana|bhej\w*|want it|chahiye|works|fine|available)\b|भेज|आ जा|चाहिए|வாருங்கள்|வேண்டும்|அனுப்பு/i;
 
+/** Explicit negation must also override a model's interpretation. */
+export function protectNegation(text: string, facts: Facts): Facts {
+  const cancel = /\b(?:do not|don't|dont|never|not to)\s+(?:want to\s+)?(?:cancel|return|send back)\b|\b(?:cancel|return)\s+(?:mat|nahi|nahin)\b|(?:रद्द|कैंसल|कैंसिल)\s*मत|(?:ரத்து|திருப்பி).{0,15}(?:வேண்டாம்|செய்யாதீர்கள்)/i.test(text);
+  const prepaid = /\b(?:do not|don't|dont|never|not to)\s+(?:want to\s+)?(?:pay online|pay now|use (?:upi|a payment link)|switch to prepaid)\b|\b(?:no|not|without)\s+(?:online payment|prepaid|payment link)\b|\b(?:online|upi|prepaid)\b.{0,18}\b(?:nahi|nahin|mat)\b|(?:ऑनलाइन|यूपीआई).{0,15}(?:नहीं|नही|मत)|(?:ஆன்லைனில்|யுபிஐ).{0,15}(?:வேண்டாம்|செலுத்தாதீர்கள்)/i.test(text);
+  const notPaying = prepaid && /\b(?:do not|don't|dont) want to (?:pay|use|switch)\b/i.test(text);
+  const onlineEvidence = PAY_ONLINE.test(text) || /\b(?:send|share|give) (?:me )?(?:the |a )?(?:pay|payment) link\b/i.test(text);
+  return { ...facts, confirm: cancel || prepaid ? null : facts.confirm,
+    cancel: facts.cancel && !cancel && !prepaid && !notPaying, payOnline: facts.payOnline && !prepaid && onlineEvidence };
+}
+
 const SLOT_WORDS: [Slot, RegExp][] = [
   ['morning', /\b(?:morning|subah|savere)\b|सुबह|காலை/i],
   ['afternoon', /\b(?:afternoon|noon|dopahar|dopeher|dupahar)\b|दोपहर|மதியம்|பிற்பகல்/i],
@@ -138,7 +148,7 @@ export function readWithRules(message: string, now: number): { facts: Facts; cle
   }
 
   const onlyTime = words <= 4 && dates.length <= 1 && slots.length <= 1 && (facts.date || facts.slot) && !facts.confirm;
-  return { facts, clear: simpleAnswer || !!onlyTime || !/\p{L}/u.test(text) };
+  return { facts: protectNegation(text, facts), clear: simpleAnswer || !!onlyTime || !/\p{L}/u.test(text) };
 }
 
 const SYSTEM = `You read one WhatsApp message from an Indian customer whose parcel delivery failed. The message may be in English, Hindi, Hinglish (Roman-script Hindi) or Tamil, with typos or mixed languages. Personal data is replaced by tags like [ADDRESS].
