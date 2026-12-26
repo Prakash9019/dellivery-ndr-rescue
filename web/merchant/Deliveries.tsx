@@ -11,6 +11,7 @@ import { Badge, Do, go, Icon, Loading, PageTitle, rupees, Tabs, toast, when } fr
 interface Metrics {
   shipments: number; contacted: number; resolved: number; needsOps: number; rescued: number; medianMs: number | null;
   costPerRescue: number | null; importing: boolean; brands: string[]; reasons: string[];
+  delivered: number; returned: number; awaitingDelivery: number; costPerDelivered: number | null;
 }
 interface Row { awb: string; brand: string; reason: string; name: string; city: string; id: string | null; status: string | null; controller: string; rescued: number; last_message: string | null }
 interface List { rows: Row[]; total: number; pageSize: number }
@@ -128,9 +129,11 @@ export function Deliveries({ awb }: { awb: string }) {
         <div><span>{m.importing ? 'Failed deliveries, loading' : 'Failed deliveries'}</span><b>{m.shipments.toLocaleString('en-IN')}</b></div>
         <div><span>Contacted</span><b>{m.contacted}</b></div>
         <div><span>Resolved</span><b>{m.resolved}</b></div>
-        <div><span>Rescued</span><b>{m.rescued}</b><span className="change">{m.contacted ? `${Math.round((m.rescued / m.contacted) * 100)}% of contacted` : ''}</span></div>
+        <div><span>Fixes accepted</span><b>{m.rescued}</b><span className="change">{m.contacted ? `${Math.round((m.rescued / m.contacted) * 100)}% of contacted` : ''}</span></div>
+        <div><span>Delivery outcomes</span><b>{m.delivered} delivered</b><span className="change">{m.returned} returned · {m.awaitingDelivery} awaiting</span></div>
         <div><span>Usual time to fix</span><b>{m.medianMs === null ? '–' : m.medianMs < 60_000 ? 'Under 1 min' : `${Math.round(m.medianMs / 60_000)} min`}</b></div>
-        <div><span>AI cost per rescue</span><b>{m.costPerRescue === null ? '–' : `₹${m.costPerRescue.toFixed(3)}`}</b></div>
+        <div><span>AI cost per accepted fix</span><b>{m.costPerRescue === null ? '–' : `₹${m.costPerRescue.toFixed(3)}`}</b></div>
+        <div><span>AI cost per delivered</span><b>{m.costPerDelivered === null ? '–' : `₹${m.costPerDelivered.toFixed(3)}`}</b></div>
         <button onClick={() => pick(setView)('needs_ops')} className={m.needsOps ? 'attention' : ''}><span>Needs a person</span><b>{m.needsOps}</b></button>
       </section>
       <Tabs label="Chats to show" options={VIEWS} chosen={view} onChoose={pick(setView)} />

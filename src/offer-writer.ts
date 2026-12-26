@@ -1,6 +1,6 @@
 /** The AI writes the message of an offer. It may only use what we tell it, and a rule checks every text before a person sees it. */
 
-import { maskContacts } from './address.ts';
+import { maskForModel } from './address.ts';
 import { GROUPS, messageProblem, type Group } from './growth.ts';
 import { askModel, type ModelConfig } from './llm.ts';
 import { languageOf, standardText } from './messages.ts';
@@ -29,6 +29,6 @@ export function aiProblem(message: string, language: Language): string | null {
 
 /** The AI writes the message from facts without names. When its text cannot be used, the standard one is returned. A person reads and approves both. */
 export async function writeMessage(env: ModelConfig, group: Group, language: Language, fact = `${GROUPS[group].name}. ${GROUPS[group].about}`): Promise<{ message: string; byAi: boolean }> {
-  const message = await askModel(env, WRITE, `Language: ${WRITTEN_IN[language]}\nFacts: ${maskContacts(fact)}`, 250).then(({ text }) => text.trim().replace(/^["“]|["”]$/g, ''), () => '');
+  const message = await askModel(env, WRITE, `Language: ${WRITTEN_IN[language]}\nFacts: ${maskForModel(fact)}`, 250).then(({ text }) => text.trim().replace(/^["“]|["”]$/g, ''), () => '');
   return aiProblem(message, language) ? { message: standardText(group, language), byAi: false } : { message, byAi: true };
 }

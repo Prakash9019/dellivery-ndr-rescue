@@ -74,7 +74,7 @@ assistant.post('/assistant', async (c) => {
     });
     await send({ answer });
   }, async (error, out) => {
-    console.error('The assistant failed', error);
+    console.error('The assistant failed', error instanceof Error ? error.name : 'unknown');
     await out.writeln(JSON.stringify({ error: 'Something went wrong here. Please try again.' }));
   });
 });

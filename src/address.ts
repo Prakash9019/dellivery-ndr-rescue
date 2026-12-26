@@ -109,6 +109,15 @@ const SAFE_WORDS = new Set(`a an the i my me it is this that to for of on in at 
   நாளை இன்று காலை மதியம் மாலை இரவு திங்கள் செவ்வாய் புதன் வியாழன் வெள்ளி சனி ஞாயிறு
   ஆம் ஆமாம் இல்லை சரி வேண்டும் வேண்டாம் அனுப்பு வாருங்கள் ரத்து பணம் ஆன்லைனில் நிறுத்துங்கள்`.split(/\s+/));
 
+// Product and reporting terms are useful in shopping questions and reviews.
+for (const word of `shirt shirts t-shirt jeans shorts jacket dress sneakers shoes bag bags watch
+  cotton linen silk wool denim polyester leather fabric size fit fits small large loose tight
+  sleeve sleeves collar colour color white black blue red green comfortable quality
+  price cheap expensive stock product products reviews review rating stars good bad soft
+  wash washing summer winter formal casual men women kids sales orders revenue profit
+  customer customers returns delivery month week days report total average compare`.split(/\s+/)) SAFE_WORDS.add(word);
+for (const word of ['भुगतान', 'करना', 'செலுத்த']) SAFE_WORDS.add(word);
+
 export function maskForModel(message: string, name = ''): string {
   return maskPersonalData(message, name).replace(/[\p{L}\p{M}\p{N}'’]+/gu, (word) =>
     SAFE_WORDS.has(word.toLowerCase()) ? word : '[REDACTED]');

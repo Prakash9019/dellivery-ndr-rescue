@@ -276,7 +276,7 @@ describe('with the model', () => {
     const answer = await say('what do people say about it', 'p/linen-shirt');
     expect(answer).toMatchObject({ model: false, text: 'One person reviewed the White Linen Shirt: 5 of 5 stars.' });
     expect(answer.action).toBeUndefined();
-    expect(seen).toContain('[PHONE]');
+    expect(seen).toContain('[REDACTED]');
     expect(seen).not.toContain('9876543210');
   });
   test('the prompt stays short, also with 8 products', async () => {

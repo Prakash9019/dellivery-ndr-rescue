@@ -4,6 +4,8 @@
  */
 
 import { z } from 'zod';
+import { maskForModel } from './address.ts';
+import { withoutContacts } from './privacy.ts';
 import { languageOf } from './intent.ts';
 import type { Table, Tool } from './tools.ts';
 
@@ -71,7 +73,7 @@ const cut = (value: unknown, most: number): unknown => {
 export function shorten(value: unknown, limit = MOST_DATA): string {
   let text = '';
   for (const most of [50, 25, 12, 8, 5, 3]) {
-    text = JSON.stringify(cut(value, most));
+    text = JSON.stringify(cut(withoutContacts(value), most));
     if (text.length <= limit) break;
   }
   return text.slice(0, limit);
@@ -147,8 +149,8 @@ export async function answer(question: Question, think: (system: string, user: s
   for (let turn = 1; turn <= TURNS; turn++) {
     const user = [
       `Today is ${question.today}.${monthsOf(question.today)} The merchant has this page open: ${pages[question.page] ?? 'Overview'}.`,
-      said.length ? `Said before:\n${said.slice(-8).map(({ by, text }) => `${by === 'ai' ? 'You' : 'Merchant'}: ${text.slice(0, 500)}`).join('\n')}` : '',
-      `The merchant says:\n"""${question.text}"""`,
+      said.length ? `Said before:\n${said.slice(-8).map(({ by, text }) => `${by === 'ai' ? 'You' : 'Merchant'}: ${maskForModel(text.slice(0, 500))}`).join('\n')}` : '',
+      `The merchant says:\n"""${maskForModel(question.text)}"""`,
       tongue ? `Write "text", "next" and the table in ${tongue}, also when the data or the notes are in another language.` : '',
       data.length ? `Data you have read:\n${data.join('\n')}` : '',
       turn === TURNS ? 'Answer now. You cannot read more.' : '',

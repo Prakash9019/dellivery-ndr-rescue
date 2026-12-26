@@ -1,6 +1,6 @@
 /** The AI writer: asks the language model for a better name and text, and refuses what the product's facts do not say. */
 
-import { maskContacts } from './address.ts';
+import { maskForModel } from './address.ts';
 import type { Product } from './catalogue.ts';
 import { askModel } from './llm.ts';
 import { MOST } from './product-input.ts';
@@ -62,7 +62,7 @@ export interface Wish { tone: Tone; language: WriterLanguage; /** The last sugge
 export async function writeCopy(env: Models, product: Product, reviews: { stars: number; text: string }[], { tone, language, not }: Wish): Promise<Copy | string> {
   const { name, about, kind, gender, colour, material, occasions = [] } = product;
   const facts = [`Name now: ${name}`, `Text now: ${about}`, `Kind: ${kind}`, `For: ${gender === 'all' ? 'everyone' : gender}`, colour && `Colour: ${colour}`, material && `Material: ${material}`, occasions.length && `Good for: ${occasions.join(', ')}`].filter(Boolean).join('\n');
-  const said = reviews.slice(0, 8).map(({ stars, text }) => `- ${stars} of 5 stars: ${maskContacts(text)}`).join('\n') || 'Nothing yet.';
+  const said = reviews.slice(0, 8).map(({ stars, text }) => `- ${stars} of 5 stars: ${maskForModel(text)}`).join('\n') || 'Nothing yet.';
   const ask = `Facts:\n${facts}\n\nCustomers wrote:\n"""\n${said}\n"""\n\nTone: ${TONE_RULES[tone]}\n${LANGUAGE_RULES[language]}${not ? `\nWrite it clearly different from this one: ${not.name}. ${not.about}` : ''}`;
   const first = await tryOnce(env, ask, product);
   return typeof first === 'string' ? tryOnce(env, `${ask}\n\nYour last text was refused: ${first} Write a new one without that.`, product) : first;

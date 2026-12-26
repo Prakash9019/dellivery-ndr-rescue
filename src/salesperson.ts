@@ -4,7 +4,7 @@
  */
 
 import { RETURN_DAYS } from './returns.ts';
-import { maskContacts } from './address.ts';
+import { maskForModel } from './address.ts';
 import { percentOff, sizesOf, type Product } from './catalogue.ts';
 import { languageOf } from './intent.ts';
 import { describeNeeds, isWish, wordsOf, type Needs } from './needs.ts';
@@ -56,7 +56,7 @@ function told({ products, ratings, reviewsOf }: Brief): string {
   const reviews = reviewsOf ? ratings.get(reviewsOf)!.list.filter(({ text }) => text).slice(0, 6) : [];
   return [
     ...products.map((product) => factsOf(product, ratings.get(product.id))),
-    ...(reviews.length ? [`REVIEWS of ${reviewsOf}`, ...reviews.map(({ stars, text }) => `${stars} stars: ${JSON.stringify(maskContacts(text).slice(0, 160))}`)] : []),
+    ...(reviews.length ? [`REVIEWS of ${reviewsOf}`, ...reviews.map(({ stars, text }) => `${stars} stars: ${JSON.stringify(maskForModel(text).slice(0, 160))}`)] : []),
   ].join('\n');
 }
 
@@ -75,8 +75,8 @@ next: two short things the shopper could say next, in the same language.
 action: null, or when the shopper clearly asks you to do it: {"do":"${ACTIONS.join('|')}","id":"ID","size":"L","qty":1}. Never say that something is done.` : ''}`;
   const user = [
     `FACTS\n${SHOP}`, told(brief), cart && `CART: ${cart}`,
-    earlier.length && `EARLIER\n${earlier.map(({ mine, text }) => `${mine ? 'Shopper' : 'Shopi'}: ${maskContacts(text).slice(0, 200)}`).join('\n')}`,
-    isWish(needs) && `THE SHOPPER WANTS: ${describeNeeds(needs)}`, `THE SHOPPER SAYS: ${JSON.stringify(maskContacts(brief.question).slice(0, 300))}`, `YOUR TASK: ${brief.task}`,
+    earlier.length && `EARLIER\n${earlier.map(({ mine, text }) => `${mine ? 'Shopper' : 'Shopi'}: ${maskForModel(text).slice(0, 200)}`).join('\n')}`,
+    isWish(needs) && `THE SHOPPER WANTS: ${describeNeeds(needs)}`, `THE SHOPPER SAYS: ${JSON.stringify(maskForModel(brief.question).slice(0, 300))}`, `YOUR TASK: ${brief.task}`,
   ].filter(Boolean).join('\n');
   return { system, user };
 }

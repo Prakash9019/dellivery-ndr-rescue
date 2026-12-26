@@ -1,6 +1,6 @@
 /** Runs the rules of rules.ts: it collects their facts, looks every 15 minutes, asks first when it should, and writes everything down with a way back. */
 
-import { maskContacts } from './address.ts';
+import { maskForModel } from './address.ts';
 import { ALERTS, type AlertKind } from './alerts.ts';
 import type { AlertSettings, AutomationsView, LogEntry, Preview, RuleDetails, RuleView, Shown } from './automation-views.ts';
 import { productById } from './catalogue.ts';
@@ -376,7 +376,7 @@ export class Automations extends FestivalPlans {
   async draftRule(text: string): Promise<(Draft & { by: 'ai' | 'words' }) | string> {
     if (!this.allow('advice')) return 'Too many questions in this hour. Please try later, or choose a rule below.';
     const products = this.products();
-    const draft = await askModel(this.env, rulePrompt(products), maskContacts(text), 200).then((answer) => readDraft(answer.text, products)).catch(() => null);
+    const draft = await askModel(this.env, rulePrompt(products), maskForModel(text), 200).then((answer) => readDraft(answer.text, products)).catch(() => null);
     return draft ? { ...draft, by: 'ai' } : { ...guessDraft(text, products), by: 'words' };
   }
 
