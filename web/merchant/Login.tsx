@@ -3,9 +3,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from './api';
 import { Icon } from './ui';
+import { RescueMark } from './Side';
 import './login.css';
 
-export const Logo = () => <span className="logo"><span><Icon name="spark" /></span>Shopi</span>;
+export const Logo = () => <span className="login-brand"><span className="rescue-mark"><RescueMark /></span><strong>Dellivery</strong></span>;
 
 export function Login({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState('');
@@ -31,8 +32,8 @@ export function Login({ onDone }: { onDone: () => void }) {
     <main className="login">
       <form onSubmit={submit}>
         <Logo />
-        <h1>Merchant dashboard</h1>
-        <p>For the shop owner and the team.</p>
+        <h1>Recovery workspace</h1>
+        <p>Sign in to review deliveries and manage your workspace.</p>
         <label>Password or login code<input type="password" name="password" autoComplete="current-password" required autoFocus /></label>
         <button className="main" disabled={busy}>{busy ? 'Checking…' : 'Log in'}</button>
         {error && <p className="problem" role="alert">{error}</p>}

@@ -4,21 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Dellivery chat</title>
+  <title>Dellivery | Order conversation</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <div class="phone">
+  <main class="phone">
     <header>
-      <h1>Dellivery</h1>
-      <p id="about">About your order</p>
+      <span class="chat-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M9 13l11-6 11 6v13l-11 7-11-7zM9 13l11 7 11-7M20 20v13M14 10l11 7" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div><p class="chat-brand">Dellivery</p><h1 id="about">Order conversation</h1></div>
     </header>
-    <div class="messages" id="messages" aria-live="polite"></div>
+    <div class="chat-note">Order support <span>English · हिन्दी · தமிழ்</span></div>
+    <div class="messages" id="messages" role="log" aria-live="polite" aria-label="Conversation messages"></div>
     <form class="compose" id="compose">
-      <input id="text" aria-label="Message" placeholder="Type a message" autocomplete="off" maxlength="1000" autofocus>
-      <button class="primary">Send</button>
+      <input id="text" aria-label="Message" placeholder="Type a message…" autocomplete="off" maxlength="1000">
+      <button class="primary" aria-label="Send message">Send <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </form>
-  </div>
+  </main>
   <script type="module" src="./chat.js"></script>
 </body>
 </html>

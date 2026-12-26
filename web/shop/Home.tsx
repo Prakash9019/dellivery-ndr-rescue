@@ -28,6 +28,7 @@ function Hero({ onAsk, onChat }: { onAsk: () => void; onChat: (id: string) => vo
     <section className="hero" aria-label="Welcome">
       <div className="hero-main">
         <img src="/photos/hero-fashion.webp" alt="" width="1600" height="696" fetchPriority="high" />
+        <p className="hero-kicker"><span/> THE EVERYDAY EDIT</p>
         <h1>Order today. Pay when it arrives.</h1>
         <p>Clothes, shoes and bags for every day. If you miss the delivery, our AI agent fixes it with you.</p>
         <div><a className="pill" href="#/c/all?sort=best">See best sellers</a><button className="pill ghost" onClick={onAsk}><Icon name="spark" /> Ask Shopi</button></div>

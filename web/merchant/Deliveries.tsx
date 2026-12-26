@@ -63,7 +63,7 @@ function Chat({ awb, onChange }: { awb: string; onChange: () => unknown }) {
     <div className="chat-detail">
       <button className="link back" onClick={() => go('deliveries')}>← Back to the list</button>
       <header>
-        <div><h2>{event.customer.name}</h2><p>{event.brand} · {event.items.map((item) => item.name).join(', ')} · {rupees(event.cod_amount)}</p></div>
+        <div><p className="rescue-eyebrow">TRACKING · {awb}</p><h1>{event.customer.name}</h1><p>{event.brand} · {event.items.map((item) => item.name).join(', ')} · {rupees(event.cod_amount)}</p></div>
         <Badge kind={stateOf(chat)}>{STATUS[stateOf(chat)]}</Badge>
       </header>
       <p className="why"><Icon name="alert" /><span><b>{words(event.reason_code)}.</b> {event.courier_remark}</span></p>
@@ -75,8 +75,11 @@ function Chat({ awb, onChange }: { awb: string; onChange: () => unknown }) {
         {withAgent && <Do className="plain" done="It rings on the customer's chat page. The agent talks when they pick up." action={act(`conversations/${chat.id}/call`)}><Icon name="call" />Call the customer</Do>}
         {chat && <a className="plain" href={`/chat#${chat.id}`} target="_blank" rel="noopener">See it as the customer</a>}
       </div>
+      <div className="rescue-chat-body"><section className="rescue-thread-area" aria-label="Conversation">
+      <h3>Conversation</h3>
+      {!story.length && <p className="empty">No conversation has started yet.</p>}
       {story.length > 0 && (
-        <div className="thread" ref={thread} aria-live="polite">
+        <div className="thread" ref={thread} role="log" aria-label="Conversation messages" aria-live="polite" tabIndex={0}>
           {story.map(({ sender, text, at }, index) => (sender === 'call'
             ? <p key={index} className="thread-call"><Icon name="call" />{text}<small>{when(at)}</small></p>
             : <div key={index} className={`message ${sender}`}>{text}<small>{SENDER[sender]} · {when(at)}</small></div>))}
@@ -94,12 +97,25 @@ function Chat({ awb, onChange }: { awb: string; onChange: () => unknown }) {
           <input value={reply} onChange={(event) => setReply(event.target.value)} placeholder="Write to the customer" aria-label="Write to the customer" maxLength={1000} /><button className="main">Send</button>
         </form>
       )}
-      <details><summary>Delivery details</summary>
+      </section><aside className="rescue-shipment-info" aria-label="Shipment information">
+      <details open><summary>Delivery details</summary>
         <dl className="sums"><dt>Tracking number</dt><dd>{awb}</dd><dt>Address</dt><dd>{event.address.line1}, {event.address.city}, {event.address.pincode}</dd><dt>Phone</dt><dd>{event.customer.phone}</dd>{chat && <><dt>Language</dt><dd>{LANGUAGE[chat.language as Language]}</dd></>}</dl>
       </details>
-      <details><summary>Everything that happened</summary><ol className="history">{data.timeline.map((step, index) => <li key={index}>{EVENTS[step.kind] ?? words(step.kind)}<small>{when(step.at)}{step.detail && ` · ${step.detail}`}</small></li>)}</ol></details>
+      <details open><summary>Shipment timeline</summary><ol className="history">{data.timeline.map((step, index) => <li key={index}>{EVENTS[step.kind] ?? words(step.kind)}<small>{when(step.at)}{step.detail && ` · ${step.detail}`}</small></li>)}</ol></details>
+      </aside></div>
     </div>
   );
+}
+
+/** A small route illustration for the recovery workspace. */
+function RouteArt() {
+  return <svg className="route-art" viewBox="0 0 300 150" fill="none" aria-hidden="true">
+    <defs><pattern id="route-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" stroke="currentColor" strokeWidth=".7" opacity=".23"/></pattern></defs>
+    <rect width="300" height="150" fill="url(#route-grid)"/>
+    <path d="M18 116h65c17 0 19-23 35-23h39c15 0 16-43 34-43h79" stroke="currentColor" strokeWidth="2" strokeDasharray="5 6"/>
+    <circle cx="23" cy="116" r="7" fill="currentColor"/><circle cx="266" cy="50" r="9" stroke="currentColor" strokeWidth="2"/><circle cx="266" cy="50" r="3" fill="currentColor"/>
+    <g transform="translate(119 33) rotate(-8 28 28)"><path d="M4 15L28 3l24 12v26L28 54 4 41z" fill="#bdebd1" stroke="#214c40" strokeWidth="2"/><path d="M4 15l24 13 24-13M28 28v26M16 9l24 13v9" stroke="#214c40" strokeWidth="2" strokeLinejoin="round"/></g>
+  </svg>;
 }
 
 export function Deliveries({ awb }: { awb: string }) {
@@ -120,42 +136,48 @@ export function Deliveries({ awb }: { awb: string }) {
   const select = (label: string, value: string, set: (value: string) => void, options: [string, string][]) => (
     <select aria-label={label} value={value} onChange={(event) => pick(set)(event.target.value)}><option value="">{label}</option>{options.map(([one, text]) => <option key={one} value={one}>{text}</option>)}</select>
   );
-  return (
-    <>
-      <PageTitle title="Failed deliveries" about="The AI agent messages these customers and agrees a fix. You step in when it asks.">
-        {mayChange && <Do className="plain" action={async () => { const { contacted } = await api<{ contacted: number }>('ops/contact-next', 'POST'); toast(`Started ${contacted} chats.`); await Promise.all([reload(), metrics.reload()]); }}>Contact the next 20</Do>}
-      </PageTitle>
-      <section className="figures small-figures" aria-label="Figures">
-        <div><span>{m.importing ? 'Failed deliveries, loading' : 'Failed deliveries'}</span><b>{m.shipments.toLocaleString('en-IN')}</b></div>
-        <div><span>Contacted</span><b>{m.contacted}</b></div>
-        <div><span>Resolved</span><b>{m.resolved}</b></div>
-        <div><span>Fixes accepted</span><b>{m.rescued}</b><span className="change">{m.contacted ? `${Math.round((m.rescued / m.contacted) * 100)}% of contacted` : ''}</span></div>
-        <div><span>Delivery outcomes</span><b>{m.delivered} delivered</b><span className="change">{m.returned} returned · {m.awaitingDelivery} awaiting</span></div>
-        <div><span>Usual time to fix</span><b>{m.medianMs === null ? '–' : m.medianMs < 60_000 ? 'Under 1 min' : `${Math.round(m.medianMs / 60_000)} min`}</b></div>
-        <div><span>AI cost per accepted fix</span><b>{m.costPerRescue === null ? '–' : `₹${m.costPerRescue.toFixed(3)}`}</b></div>
-        <div><span>AI cost per delivered</span><b>{m.costPerDelivered === null ? '–' : `₹${m.costPerDelivered.toFixed(3)}`}</b></div>
-        <button onClick={() => pick(setView)('needs_ops')} className={m.needsOps ? 'attention' : ''}><span>Needs a person</span><b>{m.needsOps}</b></button>
-      </section>
+  const reset = () => { setView(''); setQ(''); setReason(''); setBrand(''); setLanguage(''); setPage(1); };
+  if (awb) return <div className="rescue-detail-wrap"><Chat key={awb} awb={awb} onChange={() => Promise.all([reload(), metrics.reload()])} /></div>;
+  return <div className="rescue-queue">
+    <section className="rescue-hero">
+      <div><p className="rescue-eyebrow"><span/> DELIVERY OPERATIONS</p><h1>Delivery recovery</h1><p className="rescue-intro">Track failed deliveries, review customer chats and step in when your team is needed.</p></div>
+      <RouteArt/>
+    </section>
+    <section className="rescue-metrics" aria-label="Recovery metrics">
+      {([
+        ['Failed deliveries', m.shipments.toLocaleString('en-IN'), m.importing ? 'Import in progress' : 'In the queue', 'box'],
+        ['Contacted', m.contacted.toLocaleString('en-IN'), 'Customers reached', 'chat'],
+        ['Fixes accepted', m.rescued.toLocaleString('en-IN'), m.contacted ? `${Math.round(m.rescued / m.contacted * 100)}% of contacted` : 'No contacts yet', 'check'],
+        ['Needs a person', m.needsOps.toLocaleString('en-IN'), 'Awaiting your team', 'alert'],
+      ] as const).map(([label, value, hint, icon], index) => {
+        const Card = index >= 2 ? 'button' : 'div';
+        return <Card key={label} className={'rescue-metric ' + (index === 3 ? 'attention' : '')} onClick={index >= 2 ? () => pick(setView)(index === 3 ? 'needs_ops' : 'rescued') : undefined}>
+        <span className="metric-top"><span>{label}</span><span className="metric-icon"><Icon name={icon}/></span></span><strong>{value}</strong><small>{hint}</small>
+      </Card>; })}
+    </section>
+    <details className="rescue-extra"><summary>Delivery outcomes and costs</summary><div>
+      <span><b>{m.delivered} delivered</b><small>{m.returned} returned · {m.awaitingDelivery} awaiting</small></span>
+      <span><b>{m.resolved} resolved</b><small>Usual fix time: {m.medianMs === null ? '–' : m.medianMs < 60_000 ? 'Under 1 min' : `${Math.round(m.medianMs / 60_000)} min`}</small></span>
+      <span><b>{m.costPerRescue === null ? '–' : `₹${m.costPerRescue.toFixed(3)}`}</b><small>AI cost per accepted fix</small></span>
+      <span><b>{m.costPerDelivered === null ? '–' : `₹${m.costPerDelivered.toFixed(3)}`}</b><small>AI cost per delivered</small></span>
+    </div></details>
+    <section className="rescue-list-panel" aria-label="Delivery queue">
+      <header className="rescue-list-head"><div><p className="rescue-eyebrow">WORK QUEUE</p><h2>Delivery queue <span>{data.total.toLocaleString('en-IN')}</span></h2></div>
+        {mayChange && <Do className="main" action={async () => { const { contacted } = await api<{ contacted: number }>('ops/contact-next', 'POST'); toast(`Started ${contacted} chats.`); await Promise.all([reload(), metrics.reload()]); }}><Icon name="chat"/> Contact next 20</Do>}
+      </header>
       <Tabs label="Chats to show" options={VIEWS} chosen={view} onChoose={pick(setView)} />
-      <div className={`panel desk ${awb ? 'has-chat' : ''}`}>
-        <div className="desk-list">
-          <label className="search"><Icon name="search" /><input value={q} onChange={(event) => pick(setQ)(event.target.value)} placeholder="Name or tracking number" aria-label="Search name or tracking number" /></label>
-          <div className="selects">{select('Any reason', reason, setReason, m.reasons.map((one) => [one, words(one)]))}{select('Any brand', brand, setBrand, m.brands.map((one) => [one, one]))}{select('Any language', language, setLanguage, Object.entries(LANGUAGE))}</div>
-          <ul>
-            {data.rows.map((row) => (
-              <li key={row.awb}><a href={`#/deliveries/${row.awb}`} aria-current={row.awb === awb ? 'true' : undefined}>
-                <b>{row.name}</b><Badge kind={stateOf(row)}>{STATUS[stateOf(row)]}</Badge>
-                <small>{row.brand} · {row.city} · {words(row.reason)}</small>{row.last_message && <small className="last">{row.last_message}</small>}
-              </a></li>
-            ))}
-          </ul>
-          {!data.rows.length && <p className="empty">Nothing here.</p>}
-          <footer><span>Page {page} of {pages}</span><button className="small" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button><button className="small" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button></footer>
-        </div>
-        {awb ? <Chat key={awb} awb={awb} onChange={() => Promise.all([reload(), metrics.reload()])} /> : <div className="nothing choose"><Icon name="chat" /><b>Choose a delivery</b><p>Its chat with the AI agent opens here.</p></div>}
+      <div className="rescue-filters">
+        <label className="search"><Icon name="search" /><input value={q} onChange={(event) => pick(setQ)(event.target.value)} placeholder="Search name or tracking number" aria-label="Search name or tracking number" /></label>
+        {select('Any reason', reason, setReason, m.reasons.map((one) => [one, words(one)]))}{select('Any brand', brand, setBrand, m.brands.map((one) => [one, one]))}{select('Any language', language, setLanguage, Object.entries(LANGUAGE))}
+        {(q || reason || brand || language || view) && <button className="link" onClick={reset}>Clear filters</button>}
       </div>
-    </>
-  );
+      <div className="rescue-table-wrap"><table className="rescue-table"><thead><tr><th>Customer / tracking</th><th>Brand / location</th><th>Failure reason</th><th>Status</th><th><span className="hidden-text">Open</span></th></tr></thead>
+        <tbody>{data.rows.map((row) => <tr key={row.awb}><td data-label="Customer"><a href={`#/deliveries/${row.awb}`}><strong>{row.name}</strong><small>{row.awb}</small></a></td><td data-label="Brand"><strong>{row.brand}</strong><small>{row.city}</small></td><td data-label="Reason">{words(row.reason)}</td><td data-label="Status"><Badge kind={stateOf(row)}>{STATUS[stateOf(row)]}</Badge></td><td><a className="rescue-row-open" href={`#/deliveries/${row.awb}`} aria-label={`Open delivery ${row.awb}`}><Icon name="right"/></a></td></tr>)}</tbody>
+      </table></div>
+      {!data.rows.length && <p className="empty">No deliveries match these filters. <button className="link" onClick={reset}>Clear filters</button></p>}
+      <footer className="rescue-pagination"><span>Page {page} of {pages}</span><button className="small" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button><button className="small" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button></footer>
+    </section>
+  </div>;
 }
 
 interface Policy { tone: string; languages: Language[]; allowPrepaid: boolean; allowCancel: boolean; allowAddress: boolean; allowReattempt: boolean; calls: boolean }

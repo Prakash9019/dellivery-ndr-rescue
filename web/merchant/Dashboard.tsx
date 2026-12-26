@@ -20,7 +20,7 @@ import { askAi, Avatar, Drawer, Icon, Loading, Toast } from './ui';
 
 /** What stands after #/ in the address. When it leads to another page, the browser fades from one to the other. */
 function useAddress() {
-  const read = () => decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+  const read = () => location.hash ? decodeURIComponent(location.hash.replace(/^#\/?/, '')) : 'deliveries';
   const [address, setAddress] = useState(read);
   const shown = useRef(address);
   useEffect(() => {
@@ -85,8 +85,9 @@ function Frame({ error }: { error: string }) {
   const open = can('GET', pageFor(address).needs) ? address : 'tasks'; // A person who may not open this page starts with the tasks.
   const page = pageFor(open);
   const first = page.section.pages.find(({ needs }) => can('GET', needs))!;
+  const recovery = ['deliveries', 'rules'].includes(page.path);
 
-  useEffect(() => { scrollTo(0, 0); document.title = `${page.label} | Shopi`; }, [page.path]);
+  useEffect(() => { scrollTo(0, 0); document.title = `${page.label} | Dellivery`; }, [page.path]);
   useEffect(() => keep(open), [open]);
   useEffect(() => {
     const soon = setTimeout(loadAll, 1200);
@@ -114,18 +115,19 @@ function Frame({ error }: { error: string }) {
     setSmall(!small);
   };
   return (
-    <div className={`dashboard ${small && wide ? 'small-menu' : ''}`}>
+    <div className={`dashboard ${small && wide ? 'small-menu' : ''} ${recovery ? 'recovery-workspace' : ''}`}>
       <button className="skip" onClick={() => content.current!.focus()}>Go to the page</button>
       <Side address={open} rail={small && wide} open={menu} onPick={() => setMenu(false)} onFold={wide ? fold : () => setMenu(false)} />
       {menu && <div className="shade menu-shade" onClick={() => setMenu(false)} />}
       <div className="body" inert={menu}>
         <header className="topbar">
           <button className="round menu-button" ref={opener} onClick={() => setMenu(true)} aria-label="Open the menu" aria-expanded={menu}><Icon name="menu" /></button>
-          <nav className="crumbs" aria-label="Where you are">{page.section.label !== page.label && <><a href={`#/${first.path}`}>{page.section.label}</a><Icon name="right" /></>}<b aria-current="page">{page.label}</b></nav>
+          <nav className="crumbs" aria-label="Where you are">{recovery ? <><span>Recovery desk</span><Icon name="right" /><b aria-current="page">{page.label}</b></> : <>{page.section.label !== page.label && <><a href={`#/${first.path}`}>{page.section.label}</a><Icon name="right" /></>}<b aria-current="page">{page.label}</b></>}</nav>
           <button className="find" onClick={() => setSearching(true)}><Icon name="search" /><span>Search orders, products, customers</span><kbd>Ctrl K</kbd></button>
           <button className="guide-button" onClick={() => setGuiding(true)}><Icon name="guide" /><span>Guide</span></button>
           <button className="ask" onClick={() => askAi()}><Icon name="spark" /><span>Ask AI</span></button>
           <a className="mcp-button" href="#/ai" title="Run the shop from ChatGPT, Claude or Gemini"><Icon name="plug" /><span>MCP</span></a>
+          {recovery && <span className={`live ${error ? "behind" : ""}`} title="Workspace connection">{error ? "Not connected" : "Live"}</span>}
           <Bell />
           <details className="menu account"><summary aria-label="Your account"><Avatar name={actor.name} /><Icon name="down" /></summary>
             <div>
@@ -135,9 +137,9 @@ function Frame({ error }: { error: string }) {
               <button onClick={async () => { await api('logout', 'POST'); dispatchEvent(new Event(LOGGED_OUT)); }}><Icon name="back" />Log out</button>
             </div></details>
         </header>
-        <div className="subnav">
-          <SectionTabs key={page.section.id} section={page.section} current={page.path} />
-          <span className={`live ${error ? 'behind' : ''}`} title="New every minute, and at once after a change">{error ? 'Not connected' : 'Live'}</span>
+        <div className={`subnav ${recovery ? "recovery-subnav" : ""}`}>
+          {!recovery && <SectionTabs key={page.section.id} section={page.section} current={page.path} />}
+          {!recovery && <span className={`live ${error ? 'behind' : ''}`} title="New every minute, and at once after a change">{error ? 'Not connected' : 'Live'}</span>}
           <i className={`sweep ${waiting ? 'on' : ''}`} />
         </div>
         <main className="page" key={page.path} ref={content} tabIndex={-1} aria-busy={waiting}>
