@@ -8,7 +8,7 @@
     { "name": "DESK", "class_name": "Desk" },
     { "name": "SHOP", "class_name": "Shop" }
   ] },
-  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }],
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "dbd04965f1414d479f777f457c21be3e" }],
   "ratelimits": [{ "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Desk"] },
