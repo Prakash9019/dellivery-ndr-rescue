@@ -30,6 +30,7 @@ All values are read on the backend from `.env` by `scripts/dev.mjs`. Do not use 
 | `TMS_MODE` | Default `mock` | `sandbox` for hosted TMS, `mock` for the local simulator |
 | `TMS_API_KEY` | Sandbox only | Bearer key issued by Dellivery |
 | `TMS_BASE_URL` | Default supplied | Hosted sandbox URL |
+| `TMS_WEBHOOK_SECRET` | Optional | Shared token for the TMS webhook. Blank disables the webhook; polling continues. |
 | `CONSOLE_PASSWORD` | Recommended | Owner login, generated locally if blank |
 | `SESSION_SECRET` | Recommended | Signing and encryption secret, generated locally if blank |
 | `EVAL_HOOKS` | Optional | `on` enables the two evaluation endpoints locally |
@@ -43,6 +44,10 @@ All values are read on the backend from `.env` by `scripts/dev.mjs`. Do not use 
 2. Create a key, copy it once and put it in `OPENROUTER_API_KEY` in `.env`. Set a spend limit if appropriate.
 3. Choose a text model from [the model catalog](https://openrouter.ai/models). Copy its full ID into `OPENROUTER_MODEL`, for example `deepseek/deepseek-v4.1-flash` if available to your account.
 4. Keep the base URL above and restart `npm run dev`. Paid models may incur OpenRouter charges. No other AI provider credentials are used.
+
+To verify the configured model with four synthetic multilingual requests, run
+`npm run check:openrouter`. This opt-in check may incur charges. It exits with
+code 2 when configuration is missing and reports failures without printing keys.
 
 Without an OpenRouter key and model, the NDR agent uses its deterministic language and intent rules. Ambiguous cases may go to an operator. AI-dependent shop features may return their existing fallback or be unavailable.
 
@@ -97,8 +102,9 @@ An optional `Idempotency-Key` on a message replays its response. Reusing it with
 - `src/tms.ts` handles pagination, rate limiting, retries and reconciliation.
 - `src/agent.ts`, `src/understand.ts` and `src/replies.ts` implement confirmed actions in English, Hinglish, Hindi and Tamil. The agent checks pincodes against the TMS and never generates refund or discount promises.
 - `src/desk.ts` stores conversations, timelines, decisions, opt-outs and reminders. It applies per-brand rules and supports human takeover.
-- The console shows contacted, resolved, rescued and time to resolve. Rescued means a confirmed fix was accepted by TMS. Actual delivery success and RTO rate require downstream delivery outcomes.
-- Cost per rescue uses OpenRouter-reported NDR interpretation cost, converted at an illustrative ₹90/USD. It is unavailable if a model call lacks a reported cost. It excludes infrastructure and human costs.
+- The console shows contacted, resolved, accepted fixes and time to resolve. It separately checks TMS shipment status for delivered and returned outcomes. Unknown or nonterminal statuses remain awaiting. The checker processes up to three shipments per five-minute window.
+- AI cost uses OpenRouter-reported NDR interpretation cost, converted at an illustrative ₹90/USD. The console shows cost per accepted fix and per observed delivery. It is unavailable if a model call lacks a reported cost. It excludes infrastructure and human costs.
+- Confirmed turns are journaled before TMS writes. Restart recovery reuses the same decision keys. Customer messages should include an `Idempotency-Key` when retried.
 
 The local default supports the web channel. The existing optional WhatsApp and email integrations require their own setup and are not needed for the assignment. Browser speech requires browser support and does not place a telephone call. No deployment is performed by the commands above.
 

@@ -38,6 +38,23 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 Use a sandbox key for evaluation. A production TMS requires a separately authorized endpoint and credentials. Do not commit the secrets file.
 
+### Optional webhook
+
+Polling works without a webhook. To enable one, generate a second random secret
+with the session-secret command above and add it as `TMS_WEBHOOK_SECRET` to
+`.env.production`. After deploying, put the same secret, the sandbox key and
+`TMS_WEBHOOK_URL=https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/api/webhooks/tms`
+in your private local `.env`, then run
+
+```powershell
+npm run tms:webhook
+```
+
+The sandbox registration API accepts a URL, so the callback includes the token
+in its query string. Configure edge and access logs to exclude query strings
+before enabling this option. Prefer polling if you cannot guarantee that.
+The endpoint also accepts `X-TMS-Webhook-Token` for providers supporting headers.
+
 ## 3. Deploy when ready
 
 ```powershell
@@ -51,7 +68,7 @@ The evaluation routes are disabled in the production configuration. If an author
 
 ## 4. Verify
 
-Open **Orders → Failed deliveries**, start a chat, confirm a new slot and inspect its timeline. Test human takeover and STOP with synthetic sandbox shipments. Confirm the TMS record separately. Actual delivery and RTO outcomes require downstream data.
+Open **Orders → Failed deliveries**, start a chat, confirm a new slot and inspect its timeline. Test human takeover and STOP with synthetic sandbox shipments. Confirm the TMS record separately. The console checks downstream TMS status for terminal outcomes when available. Unknown statuses remain awaiting.
 
 Cloudflare documentation
 

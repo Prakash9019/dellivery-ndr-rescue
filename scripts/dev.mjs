@@ -24,6 +24,7 @@ const vars = {
   OPENROUTER_API_KEY: env.OPENROUTER_API_KEY || '',
   OPENROUTER_MODEL: env.OPENROUTER_MODEL || '',
   OPENROUTER_BASE_URL: env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
+  TMS_WEBHOOK_SECRET: env.TMS_WEBHOOK_SECRET || '',
   EVAL_HOOKS: env.EVAL_HOOKS || 'on',
   DEMO: env.DEMO || 'off',
   REMINDER_MINUTES: env.REMINDER_MINUTES || '30',
