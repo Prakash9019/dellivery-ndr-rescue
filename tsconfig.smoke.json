@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "rootDir": "src",
+    "outDir": ".local/smoke-build",
+    "rewriteRelativeImportExtensions": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "types": [],
+    "lib": ["ES2023", "DOM"]
+  },
+  "files": ["src/llm.ts", "src/understand.ts", "src/address.ts"]
+}

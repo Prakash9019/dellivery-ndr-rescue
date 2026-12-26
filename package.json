@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit && tsc -p web",
     "eval": "node eval/run.ts \"1797841775583-dellivery_pack_v1.1/sample_conversations.jsonl\"",
     "eval:live": "node eval/live.ts",
-    "check:openrouter": "node scripts/check-openrouter.mjs",
+    "check:openrouter": "tsc -p tsconfig.smoke.json && node scripts/check-openrouter.mjs",
     "tms": "node scripts/mock-tms.mjs",
     "tms:register": "node scripts/register-tms.mjs",
     "tms:webhook": "node scripts/register-webhook.mjs",

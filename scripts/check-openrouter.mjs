@@ -1,9 +1,10 @@
 /** Opt-in live smoke test. Four synthetic requests may incur OpenRouter charges. */
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
-import { askModel } from '../src/llm.ts';
-import { readWithLlm } from '../src/understand.ts';
-import { maskForModel } from '../src/address.ts';
+// The npm command compiles these modules first so Node 20 can run the check.
+import { askModel } from '../.local/smoke-build/llm.js';
+import { readWithLlm } from '../.local/smoke-build/understand.js';
+import { maskForModel } from '../.local/smoke-build/address.js';
 
 const env = { ...(existsSync('.env') ? parseEnv(readFileSync('.env', 'utf8')) : {}), ...process.env };
 if (!env.OPENROUTER_API_KEY || !env.OPENROUTER_MODEL || !env.OPENROUTER_BASE_URL) {
@@ -23,8 +24,9 @@ for (const [language, text, field] of cases) {
     const ok = facts[field] === true;
     console.log(`${language}: ${ok ? 'PASS' : 'FAIL'}`);
     if (!ok) failed++;
-  } catch {
-    console.log(`${language}: FAIL (model request or response)`);
+  } catch (error) {
+    const status = error instanceof Error && /^OpenRouter returned HTTP \d+$/.test(error.message) ? error.message : 'model request or response';
+    console.log(`${language}: FAIL (${status})`);
     failed++;
   }
 }

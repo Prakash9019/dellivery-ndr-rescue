@@ -48,6 +48,14 @@ All values are read on the backend from `.env` by `scripts/dev.mjs`. Do not use 
 To verify the configured model with four synthetic multilingual requests, run
 `npm run check:openrouter`. This opt-in check may incur charges. It exits with
 code 2 when configuration is missing and reports failures without printing keys.
+The check compiles its TypeScript first and also works on Node 20.19. The full
+application and test suite still require Node 22.19 or newer.
+
+`z-ai/glm-5.3-flash` is a low-cost option for this agent. OpenRouter also lists
+`z-ai/glm-5.3-flash:free`, which has separate availability and rate limits.
+Run the check with your chosen model before relying on it. See the
+[model page](https://openrouter.ai/z-ai/glm-5.3-flash) and
+[free model limits](https://openrouter.ai/docs/faq) for current pricing.
 
 Without an OpenRouter key and model, the NDR agent uses its deterministic language and intent rules. Ambiguous cases may go to an operator. AI-dependent shop features may return their existing fallback or be unavailable.
 
@@ -111,3 +119,8 @@ The local default supports the web channel. The existing optional WhatsApp and e
 ## Deployment
 
 See [Cloudflare deployment instructions](docs/deployment.md) for the Worker, Durable Objects, KV, secrets and evaluation flag.
+
+Vercel can host the static Vite frontend. The current backend uses Cloudflare
+Durable Objects, alarms, KV and rate-limit bindings, which require Cloudflare
+or a backend migration. A full Vercel deployment needs replacement persistent
+storage, coordinated writes and scheduled jobs. See the deployment guide.

@@ -1,5 +1,19 @@
 # Deploy to Cloudflare Workers
 
+## Vercel alternative
+
+Vercel can serve the static Vite build using `npm run build` and output directory
+`dist`. This project’s API also needs Durable Objects, SQLite storage, alarms,
+KV, OAuth and rate-limit bindings. Vercel Functions have no direct Durable Objects
+equivalent. Deploying the repository to Vercel alone will leave the API
+nonfunctional.
+
+For a split deployment, keep the Worker on Cloudflare and configure a
+same-origin reverse proxy for the API and authentication routes. Verify cookie
+domains, redirects, chat links and OAuth issuer URLs with the final domain.
+For a Vercel-only backend, migrate storage, per-shipment coordination, durable
+jobs and authentication first. See [Vercel’s migration guide](https://vercel.com/kb/guide/migrate-a-tanstack-start-app-from-cloudflare-to-vercel).
+
 The application needs a Worker with static assets, SQLite Durable Objects, a KV namespace and a rate-limit binding. Use the Cloudflare dashboard at https://dash.cloudflare.com/ to create or select an account and enable Workers. The instructions below deploy the web-chat and ops-console version. They do not configure the optional WhatsApp Worker.
 
 ## 1. Prepare
