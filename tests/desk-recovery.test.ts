@@ -52,3 +52,13 @@ test.each(['saved', 'pending'] as const)('restarts a %s decision with the same T
   expect(new Set(keys).size).toBe(1);
   expect(keys.length).toBe(status === 'pending' ? 2 : 1);
 });
+
+test('schedules overdue work with a valid future alarm', async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
+  const ctx = memory();
+  const env = { SHOP: { idFromName: () => "", get: () => ({ tell: async () => {} }) } } as unknown as Env;
+  const desk = new Desk(ctx, env) as unknown as { wakeAt: (at: number) => Promise<void> };
+  const alarm = vi.spyOn(ctx.storage, 'setAlarm');
+  await desk.wakeAt(0);
+  expect(alarm).toHaveBeenCalledWith(1_800_000_001_000);
+});

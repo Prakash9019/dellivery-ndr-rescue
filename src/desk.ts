@@ -717,8 +717,10 @@ export class Desk extends DurableObject<Env> {
   }
 
   private async wakeAt(at: number): Promise<void> {
+    // Overdue work must still use a valid future alarm on Cloudflare.
+    const next = Math.max(Date.now() + 1000, at);
     const current = await this.ctx.storage.getAlarm();
-    if (current === null || at < current) await this.ctx.storage.setAlarm(at);
+    if (current === null || current <= Date.now() || next < current) await this.ctx.storage.setAlarm(next);
   }
 
   // TMS and LLM
