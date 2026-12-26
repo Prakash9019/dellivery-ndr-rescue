@@ -124,3 +124,33 @@ Vercel can host the static Vite frontend. The current backend uses Cloudflare
 Durable Objects, alarms, KV and rate-limit bindings, which require Cloudflare
 or a backend migration. A full Vercel deployment needs replacement persistent
 storage, coordinated writes and scheduled jobs. See the deployment guide.
+
+## Test logins
+
+Run `npm run dev` and open `http://127.0.0.1:8787/console`.
+Use `CONSOLE_PASSWORD` from your private `.env`. When blank, read
+`(Get-Content .local/runtime.json | ConvertFrom-Json).password` locally.
+Team login codes are created in the console. No shared production password is published.
+
+## Feature status
+
+| Feature | Status |
+|---|---|
+| TMS polling, retries, pagination and idempotent writes | Implemented |
+| Four-language recovery, STOP and human takeover | Implemented |
+| Pincode checks, reminders and shipment timeline | Implemented |
+| Evaluation hooks and offline scoring | Implemented; hooks disabled by default in production |
+| Per-brand policies and cost metrics | Implemented; cost depends on provider reporting |
+| Telephone calls | Browser simulation only |
+
+## AI usage log
+
+- OpenRouter interprets ambiguous customer messages when configured. Personal
+  details are masked before model calls. Deterministic rules provide a fallback.
+- AI coding assistance was used for interface redesign, branding, troubleshooting
+  and documentation. Review the source and tests before presenting the project.
+- The offline evaluation uses a simulated write sink. Live model accuracy and
+  actual delivery rates require separate measurement.
+
+The exact evaluation routes are documented above. MCP tool names are defined in
+`src/tools.ts` and registered in `src/mcp.ts`.

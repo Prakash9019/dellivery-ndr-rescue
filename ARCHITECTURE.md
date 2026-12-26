@@ -134,3 +134,18 @@ The TMS sometimes saves a write but loses the answer. A plain retry would then b
 - STOP works even while a person has taken over, and the console then refuses to send messages.
 - An angry "stop wasting my time" ends the chat politely. It is not recorded as a legal opt-out.
 - Test deliveries from the sandbox share one phone number, so an opt-out on one does not block the others.
+
+## Recovery data model
+
+| Entity | Stored information |
+|---|---|
+| NDR event | Shipment AWB, reason, brand and customer/address data |
+| Conversation | ID, language, status, controller and reminder schedule |
+| Message | Conversation ID, sender, text and timestamp |
+| Decision | Confirmed action, stable idempotency key and write status |
+| Timeline | Shipment events, operator actions and TMS results |
+| Brand policy | Allowed actions, languages and tone |
+
+The Desk Durable Object coordinates each TMS key. Decisions are persisted before
+external writes so retries can reuse the same key. Customer data stays in backend
+storage and is masked in model prompts. The web channel uses a conversation ID.
